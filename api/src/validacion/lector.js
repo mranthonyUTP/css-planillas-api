@@ -21,7 +21,10 @@ function construir(filas) {
 
 export function leerCsv(buffer) {
   try {
-    const filas = parse(buffer, { bom: true, relax_column_count: true });
+    const texto = buffer.toString('utf8');
+    // Excel en Windows exporta CSV en Latin-1; si el UTF-8 deja caracteres rotos, se reintenta con esa codificación.
+    const contenido = texto.includes('\uFFFD') ? buffer.toString('latin1') : texto;
+    const filas = parse(contenido, { bom: true, relax_column_count: true });
     return construir(filas);
   } catch {
     throw solicitudInvalida('No pudimos leer el archivo CSV. Revisa que esté separado por comas.');

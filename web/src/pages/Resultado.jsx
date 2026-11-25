@@ -7,7 +7,7 @@ import Contraste from '../components/Contraste.jsx';
 import { Alerta, Check, Descargar, Documento, Subir } from '../components/Iconos.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { balboas, nombrePeriodo } from '../formato.js';
+import { balboas, escaparCsv, nombrePeriodo } from '../formato.js';
 import { RUBROS, calcularCuotasPlanilla, calcularCuotasTrabajador } from '../../../shared/planillas.js';
 
 const erroresDe = (trabajador, intento) => trabajador.errores ?? intento.errores.filter((e) => e.fila === trabajador.fila);
@@ -19,8 +19,7 @@ function ErrorDetalle({ error }) { return <div className="observacion-campo"><st
 
 function descargarReporte(intento) {
   const columnas = ['fila', 'campo', 'valor', 'problema', 'solucion'];
-  const escapar = (v) => { const t = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replaceAll('"', '""')}"`; };
-  const contenido = ['sep=,', columnas.join(','), ...intento.errores.map((e) => columnas.map((c) => escapar(e[c])).join(','))].join('\r\n');
+  const contenido = ['sep=,', columnas.join(','), ...intento.errores.map((e) => columnas.map((c) => escaparCsv(e[c])).join(','))].join('\r\n');
   const url = URL.createObjectURL(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }));
   const enlace = document.createElement('a'); enlace.href = url;
   enlace.download = `reporte_intento_${intento.numero}_${intento.archivo.replace(/\.[^.]+$/, '')}.csv`;
@@ -33,14 +32,13 @@ function descargarLiquidacionCsv(intento, trabajadores) {
     'ss_empleado_9_75', 'se_empleado_1_25', 'isr_declarado', 'salario_neto_estimado',
     'ss_patronal', 'se_patronal_1_50', 'riesgos_prof_1_50', 'total_cuotas_css',
   ];
-  const escapar = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
   const filas = trabajadores.map((t) => {
     const c = calcularCuotasTrabajador(t, { periodo: intento.periodo });
     return [
       t.fila, t.documento, t.nombreCompleto, c.baseCotizable.toFixed(2),
       c.ssEmpleado.toFixed(2), c.seEmpleado.toFixed(2), c.isrDeclarado.toFixed(2), c.salarioNetoEstimado.toFixed(2),
       c.ssPatronal.toFixed(2), c.sePatronal.toFixed(2), c.riesgosProfesionales.toFixed(2), c.totalCss.toFixed(2),
-    ].map(escapar).join(',');
+    ].map(escaparCsv).join(',');
   });
   const contenido = ['sep=,', columnas.join(','), ...filas].join('\r\n');
   const url = URL.createObjectURL(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }));

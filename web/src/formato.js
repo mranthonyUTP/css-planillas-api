@@ -14,6 +14,10 @@ export function fechaHora(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(d);
 }
+export function escaparCsv(valor) {
+  const t = String(valor ?? '');
+  return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replaceAll('"', '""')}"`;
+}
 export function balboas(monto) {
   if (monto === '' || monto == null || !Number.isFinite(Number(monto))) return '—';
   return `B/. ${new Intl.NumberFormat('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(monto))}`;

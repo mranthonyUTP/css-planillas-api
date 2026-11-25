@@ -130,3 +130,21 @@ test('HU-13: limita solicitudes excedidas por empresa con HTTP 429', async () =>
     await store.cerrar();
   }
 });
+
+test('HU-13: el límite es por empresa aunque compartan IP', async () => {
+  const store = crearStoreMemoria();
+  const srv = crearApp({ store, limiteTasaMax: 2 }).listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const token = async (ruc, usuario) => ({ Authorization: `Bearer ${await emitirToken({ ruc, usuario, empresa: 'Demo', roles: ['ELABORADOR'], empresas: [{ ruc, nombre: 'Demo' }] })}` });
+    const a = await token('155-ip-a', 'ana'), b = await token('155-ip-b', 'beto');
+    assert.equal((await fetch(`${url}/reglas`, { headers: a })).status, 200);
+    assert.equal((await fetch(`${url}/reglas`, { headers: a })).status, 200);
+    assert.equal((await fetch(`${url}/reglas`, { headers: a })).status, 429);
+    assert.equal((await fetch(`${url}/reglas`, { headers: b })).status, 200);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    await store.cerrar();
+  }
+});

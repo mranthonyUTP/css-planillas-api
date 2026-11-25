@@ -61,16 +61,15 @@ export function crearApp({ store, logger, reglasDesactivadas = config.reglasDesa
   app.use(cors({ origin: config.origenesPermitidos, allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'] }));
   app.use(express.json({ limit: '10kb' }));
   const limitarTasa = crearLimitadorTasa({ maxSolicitudes: limiteTasaMax });
-  app.use(limitarTasa);
   if (logger) app.use(pinoHttp({ logger, redact: ['req.headers.authorization'], genReqId: (req) => req.get('x-request-id') ?? randomUUID() }));
   const subida = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.tamanoMaximoMb * 1024 * 1024, files: 2, fields: 5 } });
   app.get('/salud', (_req, res) => res.json({ estado: 'ok', almacenamiento: store.tipo }));
-  app.get('/metricas', (req, res, next) => {
+  app.get('/metricas', limitarTasa, (req, res, next) => {
     if (!tokenMetricas) return next(noEncontrado('Ruta no encontrada.'));
     if (!tokenValido(req.get('authorization') ?? '', tokenMetricas)) throw noAutorizado('Token de métricas inválido.');
     res.type('text/plain; version=0.0.4').send(metricas.exponer({ almacenamiento: store.tipo }));
   });
-  app.post('/auth/login', login);
+  app.post('/auth/login', limitarTasa, login);
   app.get('/reglas', requiereAuth, limitarTasa, (_req, res) => res.json(Object.entries(NOMBRES_CAMPO).map(([id, campo]) => ({ id, campo, activa: activas.has(id) }))));
   app.post('/planillas/validar', requiereAuth, limitarTasa, requiereRol('ELABORADOR'), subida.fields([{ name: 'archivo', maxCount: 1 }, { name: 'referencia', maxCount: 1 }]), async (req, res) => {
     const { periodo, tipo, serieId } = req.body ?? {};

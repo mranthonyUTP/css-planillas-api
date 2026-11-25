@@ -48,8 +48,8 @@ function imprimirComprobante(detalle, intento, cuotas, contraste) {
   <tr class="tot"><td>Total estimado a remitir a la CSS (Empleado + Patronal)</td><td class="num">${esc(balboas(cuotas.totalCss))}</td></tr></table>
   <p class="nota">Documento referencial de control interno generado el ${esc(fechaHora(new Date().toISOString()))}. No sustituye la presentación ni el pago oficial ante la Caja de Seguro Social (CSS).</p>
   <script>window.onload=()=>window.print();</script></body></html>`;
-  const ventana = window.open('', '_blank', 'noopener,noreferrer,width=820,height=760');
-  if (ventana) { ventana.document.write(html); ventana.document.close(); }
+  const ventana = window.open('', '_blank', 'width=820,height=760');
+  if (ventana) { ventana.opener = null; ventana.document.write(html); ventana.document.close(); }
 }
 
 export default function Resumen() {

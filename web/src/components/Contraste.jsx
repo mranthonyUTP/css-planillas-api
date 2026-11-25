@@ -1,15 +1,14 @@
-import { balboas } from '../formato.js';
+import { balboas, escaparCsv } from '../formato.js';
 import { Descargar } from './Iconos.jsx';
 
 const etiquetas = { SUELDO_DISTINTO: 'Sueldo distinto', SOLO_REFERENCIA: 'Solo en la referencia', SOLO_PLANILLA: 'Solo en la planilla' };
 
 function descargarDiferenciasCsv(c) {
   const columnas = ['codigo', 'tipo_diferencia', 'documento', 'nombre', 'sueldo_referencia', 'sueldo_planilla'];
-  const escapar = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
   const filas = (c?.diferencias ?? []).map((d) => {
     const t = d.planilla ?? d.referencia ?? {};
     return [d.codigo, etiquetas[d.codigo] ?? d.codigo, t.documento ?? '', t.nombre ?? '', d.referencia ? d.referencia.sueldo : '', d.planilla ? d.planilla.sueldo : '']
-      .map(escapar).join(',');
+      .map(escaparCsv).join(',');
   });
   const contenido = ['sep=,', columnas.join(','), ...filas].join('\r\n');
   const url = URL.createObjectURL(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }));
