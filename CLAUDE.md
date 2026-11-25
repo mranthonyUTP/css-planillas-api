@@ -94,6 +94,9 @@ El MVP abarca los Sprints 0 a 2. El Sprint 3 es backlog.
 Dependencias: HU-12 necesita HU-05, HU-06, HU-08 y HU-11. HU-09 usa las reglas de HU-01. HU-15 usa el OpenAPI de
 HU-04 y el staging de HU-10.
 
+El Sprint 7 (HU-18 a HU-22, 21 puntos) y el Sprint 8 (HU-13, HU-23 a HU-28, 17 puntos) están implementados; el
+detalle por historia está en `docs/trazabilidad.md`. HU-15 sigue en backlog.
+
 ## Contrato de API (implementado; detalle en api/openapi.yaml)
 
 | Método y ruta | Uso | HU |

@@ -1,8 +1,8 @@
 # Trazabilidad de historias de usuario
 
 Relaciona cada historia (HU) con su sprint, sus dependencias, lo que la implementa, cómo se verifica y en qué
-commit entró. **Se actualiza en el mismo PR que cierra una HU.** Las filas con HU-13, HU-15 y HU-17 siguen el
-mismo formato.
+commit entró. **Se actualiza en el mismo PR que cierra una HU.** La matriz cubre la base (Sprints 0 a 3), el
+Sprint 7 y el Sprint 8.
 
 Estados: **Hecha** (en `main` o en un PR abierto), **Backlog** (sin código).
 
@@ -22,16 +22,21 @@ Estados: **Hecha** (en `main` o en un PR abierto), **Backlog** (sin código).
 | 2 | HU-08 | Clave de idempotencia en los envíos | 5 | Hecha | HU-07 | Cabecera `Idempotency-Key`; `UNIQUE` en `store/esquema.sql` | `api.test.js` (envío idempotente y clave reutilizada) | `48e428d` |
 | 2 | HU-11 | Log de auditoría por cada carga | 3 | Hecha | HU-07 | Tabla `cargas`, `GET /cargas` | `api.test.js` (historial por empresa) | `48e428d` |
 | 2 | HU-12 | Endpoint de envío oficial | 8 | Hecha | HU-05, HU-06, HU-08, HU-11 | `POST /planillas/enviar` | `api.test.js` (envío, planilla con errores, validación ajena) | `48e428d` |
-| 3 | HU-13 | Rate limiting por empresa | 3 | Hecha | HU-07 | `crearLimitadorTasa` en `api/src/app.js` (`RATE_LIMIT_MAX`) | `api/test/api.test.js` (429 tras exceder límite por RUC) | sprint-8 |
 | 3 | HU-14 | Feature flags para las reglas | 5 | Hecha (rama `feat/hu-14-feature-flags`) | HU-01, HU-09 | `validacion/flags.js`, `REGLAS_DESACTIVADAS`, `GET /reglas` | `reglas.test.js` y `api.test.js` (bloque HU-14) | `c0b6d9b` |
 | 3 | HU-15 | OWASP ZAP en el pipeline | 3 | Backlog | HU-04, HU-10 | — | — | — |
 | 3 | HU-17 | Monitoreo y alertas | 5 | Hecha (rama `feat/hu-17-monitoreo`) | HU-10 | `metricas.js`, `alertas.js`, `GET /metricas`, `monitoreo.yml` | `api/test/monitoreo.test.js` | `10dae52` |
-| 4 | HU-23 | Motor de liquidación y cuotas CSS (Ley 462 por período y décimo) | 5 | Hecha | HU-05, HU-12 | `obtenerTasasCss`, `calcularCuotasTrabajador` y `calcularCuotasPlanilla` en `shared/planillas.js`; desglose dinámico en `Resultado.jsx` y `Resumen.jsx` | `shared/planillas.test.js` (tramos 2026/2027/2029 y décimo) | sprint-8 |
-| 4 | HU-24 | Reglas cruzadas y validación de pasaporte | 3 | Hecha | HU-01, HU-09 | `shared/planillas.js` y `api/src/validacion/reglas.js` (unificado con `web/src/validacion/reglas.js`) | `shared/planillas.test.js`, `api/test/reglas.test.js` | sprint-8 |
-| 4 | HU-25 | Comprobante imprimible y exportación CSV | 3 | Hecha | HU-12, HU-23 | `Resumen.jsx` (comprobante PDF/impresión), `Resultado.jsx` (liquidación CSV), `Contraste.jsx` (diferencias CSV) | Pruebas manuales de UI y build Vite | sprint-8 |
-| 4 | HU-26 | Filtros en bandeja del operador y bitácora | 3 | Hecha | HU-11 | `Bandeja.jsx` (filtros por estado y búsqueda), `DetalleSerie.jsx` (bitácora cronológica) | Pruebas manuales de UI y build Vite | sprint-8 |
+| 7 | HU-18 a HU-22 | Acceso por perfil, columnas SIPE, contraste con nómina, revisión del operador e historial de intentos | 21 | Hecha | — | `RevisionOperador.jsx`, `DetalleSerie.jsx`, `Contraste.jsx`, `revisarOperador` en la API | `operador.test.js` y `contraste.test.js` | `c6005ab`, `83a77d6` |
+| 8 | HU-13 | Rate limiting por empresa (planificada en el Sprint 3) | 3 | Hecha | HU-07 | `crearLimitadorTasa` en `api/src/app.js` (`RATE_LIMIT_MAX`) | `api.test.js` (429 por RUC y otra empresa no bloqueada) | `87c5a48` |
+| 8 | HU-23 | Motor de liquidación y cuotas CSS (Ley 462 por período y décimo) | 5 | Hecha | HU-05, HU-12 | `obtenerTasasCss`, `calcularCuotasTrabajador` y `calcularCuotasPlanilla` en `shared/planillas.js`; desglose dinámico en `Resultado.jsx` y `Resumen.jsx` | `shared/planillas.test.js` (tramos 2026/2027/2029 y décimo) | `e3d550d` |
+| 8 | HU-24 | Reglas cruzadas y validación de pasaporte | 3 | Hecha | HU-01, HU-09 | `shared/planillas.js` y `api/src/validacion/reglas.js` (unificado con `web/src/validacion/reglas.js`) | `shared/planillas.test.js`, `api/test/reglas.test.js` | `e3d550d` |
+| 8 | HU-25 | Comprobante imprimible | 2 | Hecha | HU-12, HU-23 | `imprimirComprobante` en `Resumen.jsx` | Build Vite; impresión a validar en navegador | `e3d550d` |
+| 8 | HU-26 | Filtros en bandeja del operador | 1 | Hecha | HU-11 | `Bandeja.jsx` (filtros por estado y búsqueda) | Pruebas manuales de UI y build Vite | `e3d550d` |
+| 8 | HU-27 | Exportación de diferencias y liquidación en CSV | 1 | Hecha | HU-12 | `descargarDiferenciasCsv` en `Contraste.jsx`, `descargarLiquidacionCsv` en `Resultado.jsx` | `escaparCsv` neutraliza fórmulas; build Vite | `e3d550d` |
+| 8 | HU-28 | Bitácora de revisiones | 2 | Hecha | HU-12 | `DetalleSerie.jsx` (bitácora de `revisionesInternas`) | Pruebas manuales de UI (devolución y autorización) | `e3d550d` |
 
-Puntos: 79 en total. Hechas: 73 (63 del MVP, Sprints 0 a 2, más 10 de HU-14 y HU-17). Pendientes: 6 (HU-13 y HU-15).
+Puntos: 114 en total: 79 de la base (Sprints 0 a 3), 21 del Sprint 7 y 14 puntos nuevos del Sprint 8. Los 17
+puntos del Sprint 8 incluyen HU-13, que estaba planificada desde el Sprint 3. Hechas: 111. Pendientes: 3 (HU-15).
+El Sprint 7 se agrupa en una fila porque su informe no desglosa puntos por historia.
 
 ## Cómo se correlacionan
 
