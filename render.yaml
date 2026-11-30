@@ -8,7 +8,8 @@ services:
   - type: web
     name: css-planillas-api
     runtime: docker
-    rootDir: api
+    dockerContext: .
+    dockerfilePath: ./api/Dockerfile
     plan: free
     healthCheckPath: /salud
     autoDeploy: false   # lo despliega el workflow tras pasar el CI
@@ -22,16 +23,19 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: AUTH_MODE
-        value: local
+        value: oidc
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_AUDIENCE
+        sync: false
       - key: CORS_ORIGIN
         value: https://css-planillas-web.onrender.com
 
   - type: web
     name: css-planillas-web
     runtime: static
-    rootDir: web
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: web/dist
     envVars:
       - key: VITE_API_URL
         value: https://css-planillas-api.onrender.com

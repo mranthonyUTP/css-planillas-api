@@ -1,299 +1,866 @@
 openapi: 3.1.0
 info:
-  title: API de Planillas (css-planillas-api)
-  version: 1.0.0
-  summary: Pre-validación y envío oficial de planillas de seguridad social.
-  description: |
-    Prototipo académico. No es un servicio oficial de la Caja de Seguro Social.
-
-    Flujo: `POST /auth/login` → `POST /planillas/validar` (dry-run, no registra la planilla)
-    → `POST /planillas/enviar` (con `Idempotency-Key`) → `GET /cargas`.
-
-    Todos los errores responden con el esquema `Error` y un mensaje en español.
+  title: Portal de revisión de planillas
+  version: 0.2.0
+  description: Prevalidación y contraste con referencia; sin presentación ni pago
+    ante CSS.
 servers:
-  - url: http://localhost:3000
-    description: Desarrollo local
-  - url: https://css-planillas-api.onrender.com
-    description: Staging (ajustar a la URL real)
-tags:
-  - name: Autenticación
-    description: Inicio de sesión (HU-07)
-  - name: Planillas
-    description: Pre-validación, envío oficial y reglas (HU-05, HU-06, HU-08, HU-12, HU-14)
-  - name: Auditoría
-    description: Historial de cargas (HU-11)
-  - name: Operación
-    description: Salud, pruebas de humo y métricas (HU-10, HU-17)
-
+- url: http://localhost:3000
 paths:
   /salud:
     get:
-      tags: [Operación]
-      operationId: obtenerSalud
-      summary: Estado del servicio (pruebas de humo)
+      operationId: salud
+      description: Estado del servicio.
       security: []
       responses:
         '200':
-          description: Servicio disponible
+          description: Operación completada.
           content:
             application/json:
               schema:
                 type: object
-                properties:
-                  estado: { type: string, const: ok }
-                  almacenamiento: { type: string, enum: [memoria, postgres] }
-
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /metricas:
     get:
-      tags: [Operación]
       operationId: metricas
-      summary: Métricas del servicio (formato Prometheus)
-      description: |
-        HU-17. Contadores de solicitudes por ruta y estado, histograma de latencia y uptime.
-        Se protege con `Authorization: Bearer <METRICS_TOKEN>`. Si `METRICS_TOKEN` no está definido,
-        el endpoint está deshabilitado y responde 404.
+      description: Requiere el token de métricas configurado, independiente del JWT.
+      responses:
+        '200':
+          description: Métricas Prometheus.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/login:
+    post:
+      operationId: ingresar
+      description: Cuentas locales de demostración. Deshabilitado en producción.
       security: []
       responses:
         '200':
-          description: Métricas en texto plano
+          description: Operación completada.
           content:
-            text/plain:
-              schema: { type: string }
-        '401': { $ref: '#/components/responses/NoAutorizado' }
-        '404': { description: Métricas deshabilitadas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-
-  /auth/login:
-    post:
-      tags: [Autenticación]
-      operationId: iniciarSesion
-      summary: Inicia sesión y devuelve un token (solo en AUTH_MODE=local)
-      description: |
-        HU-07. En producción el portal usa el flujo OAuth2 de Keycloak y este endpoint responde 404.
-      security: []
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [ruc, usuario, clave]
+              required:
+              - ruc
+              - usuario
+              - clave
               properties:
-                ruc: { type: string, maxLength: 100, examples: ['155123456-2-2020'] }
-                usuario: { type: string, maxLength: 100 }
-                clave: { type: string, maxLength: 100, format: password }
+                ruc:
+                  type: string
+                usuario:
+                  type: string
+                clave:
+                  type: string
+  /reglas:
+    get:
+      operationId: reglas
+      description: Reglas activas del formato demo de cinco columnas.
+      security:
+      - bearerAuth: []
       responses:
         '200':
-          description: Sesión iniciada
+          description: Operación completada.
           content:
             application/json:
               schema:
-                type: object
-                required: [token, usuario, empresa]
-                properties:
-                  token: { type: string, description: JWT con el RUC de la empresa }
-                  usuario: { type: string }
-                  empresa:
-                    type: object
-                    properties:
-                      ruc: { type: string }
-                      nombre: { type: string }
-        '400': { $ref: '#/components/responses/SolicitudInvalida' }
-        '404': { description: Deshabilitado en modo OAuth2, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-
+                type: array
+                items:
+                  type: object
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /planillas:
+    get:
+      operationId: listarPlanillas
+      description: Planillas de la empresa autenticada, con resultado automático del último intento.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Historial de planillas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResumenSerie'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /planillas/validar:
     post:
-      tags: [Planillas]
-      operationId: validarPlanilla
-      summary: Pre-valida una planilla sin registrarla (dry-run)
-      description: HU-05 y HU-06. Registra la carga en la auditoría, pero no el envío.
+      operationId: validar
+      description: Solo ELABORADOR. Un serieId explícito crea una corrección de esa
+        serie, conservando empresa, período y tipo originales y los intentos anteriores.
+        Con Idempotency-Key, un reintento devuelve el intento ya guardado.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Clave única por empresa. Un reintento con la misma clave devuelve
+          el intento ya guardado sin volver a procesar el archivo.
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intento'
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [archivo, periodo, tipo]
+              required:
+              - archivo
+              - periodo
+              - tipo
               properties:
                 archivo:
                   type: string
                   format: binary
-                  description: Planilla .csv o .xlsx con las columnas de `FilaPlanilla`. Máximo 5 MB.
-                  contentMediaType: text/csv
-                periodo: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', examples: ['2026-10'] }
-                tipo: { type: string, enum: [Regular, Complementaria] }
+                referencia:
+                  type: string
+                  format: binary
+                  description: Nómina opcional del mismo período (.csv o .xlsx, máximo 5 MB). Contrasta presencia y sueldo por identidad; las diferencias no certifican errores ni bloquean por sí mismas la validación de formato.
+                periodo:
+                  type: string
+                  pattern: ^\d{4}-(0[1-9]|1[0-2])$
+                tipo:
+                  type: string
+                  enum:
+                  - Regular
+                  - Complementaria
+                  - Corrección
+                serieId:
+                  type: string
+                  format: uuid
+  /planillas/{id}:
+    parameters:
+    - &id001
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: detallePlanilla
+      description: Detalle e intentos de una serie del ámbito autorizado.
+      security:
+      - bearerAuth: []
       responses:
         '200':
-          description: Resultado de la validación (con o sin errores)
+          description: Operación completada.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Validacion' }
-        '400': { $ref: '#/components/responses/SolicitudInvalida' }
-        '401': { $ref: '#/components/responses/NoAutorizado' }
-        '413': { description: Archivo demasiado grande, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-
-  /planillas/enviar:
-    post:
-      tags: [Planillas]
-      operationId: enviarPlanilla
-      summary: Envía oficialmente una planilla ya validada
-      description: |
-        HU-08 y HU-12. Repetir la solicitud con la misma `Idempotency-Key` devuelve el mismo comprobante
-        (200, `repetido: true`) sin crear otro envío. Una validación solo puede enviarse una vez.
+              schema:
+                $ref: '#/components/schemas/DetalleSerie'
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /planillas/{id}/comparar:
+    parameters:
+    - *id001
+    get:
+      operationId: compararIntentos
+      description: Compara dos intentos de la misma serie por identidad, incluidos
+        históricos. Devuelve conflictos si no se puede emparejar con certeza.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparacion'
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          description: Clave única por intento de envío; reutilizarla en los reintentos.
-          schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
+      - name: anterior
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: actual
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /planillas/{id}/periodo-anterior:
+    parameters:
+    - *id001
+    get:
+      operationId: compararPeriodoAnterior
+      description: Compara el último intento con el último intento de la planilla del
+        período inmediatamente anterior de la misma empresa y tipo. Si no hay período
+        anterior, devuelve disponible en false y no declara coincidencias.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Comparación disponible o motivo de la ausencia de período anterior.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparacionPeriodo'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cargas:
+    get:
+      operationId: listarCargas
+      description: Registro de cargas de la empresa autenticada.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /planillas/{id}/enviar-operador:
+    post:
+      operationId: enviarAlOperador
+      description: El responsable envía el intento actual sin observaciones de formato a una única revisión interna.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [validacionId]
+              required: [intentoId]
               properties:
-                validacionId: { type: string, format: uuid }
-      responses:
-        '201':
-          description: Planilla enviada
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Envio' }
-        '200':
-          description: Reintento con la misma clave; mismo comprobante
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Envio' }
-        '400': { $ref: '#/components/responses/SolicitudInvalida' }
-        '401': { $ref: '#/components/responses/NoAutorizado' }
-        '404': { description: La validación no existe o es de otra empresa, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '409': { description: La planilla tiene errores o ya fue enviada, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '422': { description: La clave ya se usó para otra planilla, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-
-  /cargas:
-    get:
-      tags: [Auditoría]
-      operationId: listarCargas
-      summary: Historial de cargas de la empresa
-      description: HU-11. Más recientes primero; máximo 500.
+                intentoId: { type: string, format: uuid }
       responses:
         '200':
-          description: Historial
+          description: Planilla con revisión interna pendiente.
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Carga' }
-        '401': { $ref: '#/components/responses/NoAutorizado' }
-
-  /reglas:
-    get:
-      tags: [Planillas]
-      operationId: listarReglas
-      summary: Estado de las reglas de validación
-      description: HU-14. Indica qué reglas están activas. Se desactivan con la variable `REGLAS_DESACTIVADAS`.
+              schema: { $ref: '#/components/schemas/DetalleSerie' }
+        '400': { description: Solicitud o clave inválida. }
+        '401': { description: Falta autenticación. }
+        '403': { description: El perfil no permite enviar. }
+        '404': { description: Planilla no encontrada en la empresa asignada. }
+        '409': { description: Intento inválido, desactualizado o estado incompatible. }
+  /planillas/{id}/decision-operador:
+    post:
+      operationId: decidirRevisionOperador
+      description: El operador de la empresa autoriza internamente o devuelve con motivo el intento actual pendiente. No presenta la planilla ante CSS.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [intentoId, decision]
+              properties:
+                intentoId: { type: string, format: uuid }
+                decision: { type: string, enum: [autorizar, devolver] }
+                motivo: { type: string, maxLength: 1000, description: Obligatorio al devolver. }
       responses:
         '200':
-          description: Reglas y su estado
+          description: Decisión registrada sobre el intento.
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Regla' }
-        '401': { $ref: '#/components/responses/NoAutorizado' }
-
+              schema: { $ref: '#/components/schemas/DetalleSerie' }
+        '400': { description: Solicitud, clave o motivo inválido. }
+        '401': { description: Falta autenticación. }
+        '403': { description: El perfil no es operador. }
+        '404': { description: Planilla no encontrada en la empresa asignada. }
+        '409': { description: Intento desactualizado, clave reutilizada o estado incompatible. }
 components:
   securitySchemes:
-    bearer:
+    bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token de /auth/login (modo local) o de Keycloak (modo OAuth2), con el claim `ruc`.
-
-  responses:
-    SolicitudInvalida:
-      description: Datos de la solicitud inválidos
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-    NoAutorizado:
-      description: Falta el token o no es válido
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-
   schemas:
     Error:
       type: object
-      required: [mensaje, codigo]
       properties:
-        mensaje: { type: string, description: Mensaje en español para el usuario }
-        codigo: { type: string, examples: [solicitud_invalida, no_autorizado, ya_enviada] }
-
-    FilaPlanilla:
-      description: Columnas obligatorias del archivo (encabezados sin importar mayúsculas ni tildes).
+        mensaje:
+          type: string
+        codigo:
+          type: string
+    Empresa:
       type: object
-      required: [cedula, nombre, salario, dias_laborados, codigo_ocupacion]
       properties:
-        cedula: { type: string, examples: ['8-123-456', 'PE-12-345', 'E-8-12345'] }
-        nombre: { type: string }
-        salario: { type: string, pattern: '^\d+(\.\d{1,2})?$', description: 'Mayor que 0, sin símbolo de moneda' }
-        dias_laborados: { type: string, pattern: '^\d+$', description: Entero de 0 a 31 }
-        codigo_ocupacion: { type: string, description: Código del catálogo de ocupaciones }
-
-    ErrorValidacion:
+        ruc:
+          type: string
+        nombre:
+          type: string
+    Sesion:
       type: object
-      required: [fila, campo, valor, problema, solucion]
       properties:
-        fila: { type: integer, description: Número de fila como en Excel (1 = encabezado) }
-        campo: { type: string }
-        valor: { type: string }
-        problema: { type: string }
-        solucion: { type: string }
-
-    Validacion:
+        token:
+          type: string
+        usuario:
+          type: string
+        rol:
+          type: string
+          enum:
+          - ELABORADOR
+          - OPERADOR
+        empresa:
+          $ref: '#/components/schemas/Empresa'
+        empresas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Empresa'
+    Observacion:
       type: object
-      required: [id, archivo, periodo, tipo, filas, filasConError, totalSalarios, errores, valida, validadaEn]
       properties:
-        id: { type: string, format: uuid }
-        archivo: { type: string }
-        periodo: { type: string }
-        tipo: { type: string }
-        filas: { type: integer }
-        filasConError: { type: integer }
-        totalSalarios: { type: number }
+        fila:
+          type: integer
+        campo:
+          type: string
+        campoId:
+          type: string
+        valor:
+          type: string
+        problema:
+          type: string
+        solucion:
+          type: string
+    Trabajador:
+      type: object
+      properties:
+        clave:
+          type: string
+        tipoDocumento:
+          type: string
+        documento:
+          type: string
+        seguroSocial:
+          type: string
+        nombre:
+          type: string
+        apellido:
+          type: string
+        nombreCompleto:
+          type: string
+        sueldo:
+          type: string
+        fila:
+          type: integer
+        valido:
+          type: boolean
+        rubros:
+          type: object
+          additionalProperties:
+            type: string
+        adicionales:
+          type: object
+          additionalProperties:
+            type: string
         errores:
           type: array
-          items: { $ref: '#/components/schemas/ErrorValidacion' }
-        valida: { type: boolean }
-        validadaEn: { type: string, format: date-time }
-
-    Envio:
-      type: object
-      required: [confirmacion, enviadoEn, enviadoPor, validacion, repetido]
-      properties:
-        confirmacion: { type: string, pattern: '^PL-\d{4}-\d{2}-\d{6}$' }
-        enviadoEn: { type: string, format: date-time }
-        enviadoPor: { type: string }
-        validacion: { $ref: '#/components/schemas/Validacion' }
-        repetido: { type: boolean }
-
-    Regla:
-      type: object
-      required: [id, campo, activa]
-      properties:
-        id: { type: string, example: codigo_ocupacion }
-        campo: { type: string, example: Código de ocupación }
-        activa: { type: boolean }
-
-    Carga:
+          items:
+            $ref: '#/components/schemas/Observacion'
+    Intento:
       type: object
       properties:
-        id: { type: string, format: uuid }
-        fecha: { type: string, format: date-time }
-        periodo: { type: string }
-        archivo: { type: string }
+        contraste:
+          $ref: '#/components/schemas/Contraste'
+        id:
+          type: string
+        serieId:
+          type: string
+        archivo:
+          type: string
+        usuario:
+          type: string
+        empresaRuc:
+          type: string
+        empresaNombre:
+          type: string
+        formato:
+          type: string
+        periodo:
+          type: string
+        tipo:
+          type: string
+        validadaEn:
+          type: string
+        numero:
+          type: integer
+        filas:
+          type: integer
+        filasConError:
+          type: integer
+        salariosValidos:
+          type: integer
+        valida:
+          type: boolean
+        estructuraValida:
+          type: boolean
+        totalSalariosParcial:
+          type: boolean
+        totalSalarios:
+          type: number
+        errores:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observacion'
+        trabajadores:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trabajador'
+    Contraste:
+      type: object
+      description: Resultado conservado por intento. No calcula cuotas ni certifica la referencia o la aceptación de la CSS. Ausente en intentos históricos anteriores a esta función.
+      properties:
+        version:
+          type: integer
+          enum: [1]
+        estado:
+          type: string
+          enum: [no_realizado, no_comparable, realizado]
+        referencia:
+          type: [object, 'null']
+          properties:
+            archivo:
+              type: string
+        comprobado:
+          type: array
+          items:
+            type: string
+        noVerificado:
+          type: array
+          items:
+            type: string
+        diferencias:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo:
+                type: string
+                enum: [SUELDO_DISTINTO, SOLO_REFERENCIA, SOLO_PLANILLA]
+              resultado:
+                type: string
+                enum: [para_revisar]
+              referencia:
+                $ref: '#/components/schemas/PersonaContraste'
+              planilla:
+                $ref: '#/components/schemas/PersonaContraste'
+        sinDiferencias:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonaContraste'
+        conflictos:
+          type: array
+          items:
+            type: object
+            properties:
+              lado:
+                type: string
+                enum: [planilla, referencia]
+              fila:
+                type: integer
+              codigo:
+                type: string
+                enum: [ESTRUCTURA_INVALIDA, SUELDO_ILEGIBLE, IDENTIDAD_AMBIGUA]
+              motivo:
+                type: string
+    PersonaContraste:
+      type: [object, 'null']
+      properties:
+        clave:
+          type: string
+        fila:
+          type: integer
+        documento:
+          type: string
+        nombre:
+          type: string
+        sueldo:
+          type: string
+    ResumenSerie:
+      type: object
+      properties:
+        revisionInterna:
+          $ref: '#/components/schemas/RevisionInterna'
+        id:
+          type: string
+        empresaRuc:
+          type: string
+        empresaNombre:
+          type: string
+        periodo:
+          type: string
+        tipo:
+          type: string
+        ultimoIntentoId:
+          type: string
+        creadaEn:
+          type: string
+        actualizadaEn:
+          type: string
+        estado:
+          type: string
+          enum:
+          - FORMATO_INVALIDO
+          - CONTRASTE_NO_COMPARABLE
+          - SIN_REFERENCIA
+          - DIFERENCIAS_POR_REVISAR
+          - SIN_DIFERENCIAS
+        numeroIntentos:
+          type: integer
+        ultimoIntentoResumen:
+          $ref: '#/components/schemas/Intento'
+    RevisionInterna:
+      type: object
+      properties:
+        estado: { type: string, enum: [SIN_ENVIAR, PENDIENTE, AUTORIZADA, DEVUELTA] }
+        intentoId: { type: string, format: uuid }
         usuario: { type: string }
-        tipo: { type: string, enum: [Pre-validación, Envío oficial] }
-        resultado: { type: string, enum: [Sin errores, Con errores, Enviada] }
-        confirmacion: { type: [string, 'null'] }
-
-security:
-  - bearer: []
+        motivo: { type: string }
+        fecha: { type: string, format: date-time }
+        accion: { type: string, enum: [enviar-operador, autorizar-operador, devolver-operador] }
+    DetalleSerie:
+      allOf:
+      - $ref: '#/components/schemas/ResumenSerie'
+      - type: object
+        properties:
+          intentos:
+            type: array
+            items:
+              $ref: '#/components/schemas/Intento'
+          revisionesInternas:
+            type: array
+            description: Movimientos internos conservados por intento, sin claves de idempotencia.
+            items:
+              $ref: '#/components/schemas/RevisionInterna'
+    Comparacion:
+      type: object
+      properties:
+        comparable:
+          type: boolean
+        anterior:
+          type: object
+        actual:
+          type: object
+        cambios:
+          type: array
+          items:
+            type: object
+        altas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trabajador'
+        bajas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trabajador'
+        sinCambios:
+          type: integer
+        totales:
+          type: object
+        conflictos:
+          type: array
+          items:
+            type: object
+    ComparacionPeriodo:
+      allOf:
+      - $ref: '#/components/schemas/Comparacion'
+      - type: object
+        properties:
+          disponible:
+            type: boolean
+          motivo:
+            type: string
+          empresaRuc:
+            type: string
+          periodoActual:
+            type: string
+          tipo:
+            type: string
+          referencia:
+            type: object
+            properties:
+              serieId: { type: string, format: uuid }
+              intentoId: { type: string, format: uuid }
+              periodo: { type: string }
+              tipo: { type: string }
+              archivo: { type: string }
+              validadaEn: { type: string, format: date-time }
+          comprobado:
+            type: array
+            items: { type: string }
+          noVerificado:
+            type: array
+            items: { type: string }

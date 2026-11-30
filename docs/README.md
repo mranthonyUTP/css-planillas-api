@@ -1,39 +1,32 @@
-# Documentación
+# Documentación del proyecto
 
-Si eres del equipo nuevo, lee en este orden:
+Índice de la documentación del Portal de Planillas CSS (Caso 7). El código está en `api/` y `web/`; el
+contrato de la API, en `api/openapi.yaml`.
 
-| # | Documento | Para qué |
-|---|---|---|
-| 1 | [`problema.md`](problema.md) | Qué problema resolvemos, el objetivo y el alcance del MVP |
-| 2 | [`tutorial/tutorial.html`](tutorial/tutorial.html) | Recorrido interactivo del problema y del flujo (ábrelo en el navegador) |
-| 3 | [`../README.md`](../README.md) | Cómo instalar, ejecutar y probar el proyecto |
-| 4 | [`producto/`](producto/) | Material de diseño del MVP (ver abajo) |
-| 5 | [`trazabilidad.md`](trazabilidad.md) | Historia de usuario → sprint → código → pruebas |
+## Documentación principal
 
-## Material de producto (`producto/`)
-
-| Archivo | Contenido |
+| Documento | Contenido |
 |---|---|
-| `mvp-portal-planillas.pdf` | Documento del MVP: problema, alcance, tecnologías, plan por sprints e historias |
-| `historias-de-usuario.pdf` | Las 15 historias de usuario en 4 sprints (79 pts) |
-| `pantallas-portal.pdf` | Diseño de las 6 pantallas del portal |
-| `flujo-funcional.html` | Diagrama del flujo: recepción, validación, aprobación, procesamiento y auditoría (ábrelo en el navegador) |
+| [contexto-tecnico.md](contexto-tecnico.md) | Visión general: estructura, comandos, estado de la API, herramientas, reglas y diseño. |
+| [trazabilidad.md](trazabilidad.md) | Historia de usuario → sprint → código → pruebas, con el estado de cada HU. |
+| [sprint10-backlog.md](sprint10-backlog.md) | Backlog del Sprint 10 (HU-32 a HU-38, 15 puntos): criterios de aceptación y evidencias. |
+| [sprint9-backlog.md](sprint9-backlog.md) | Backlog del Sprint 9 (HU-29 a HU-31): criterios de aceptación y evidencias. |
+| [integracion.md](integracion.md) | Flujo de integración con la API, autenticación, errores y cliente de ejemplo. |
+| [errores-frecuentes.md](errores-frecuentes.md) | HU-01: errores de planilla priorizados y su regla de validación. |
+| [modelo-amenazas.md](modelo-amenazas.md) | HU-03: amenazas OWASP API Security Top 10 y controles implementados. |
+| [procedimiento-zap.md](procedimiento-zap.md) | HU-15: procedimiento repetible de escaneo con OWASP ZAP. |
+| [contexto-inicial.md](contexto-inicial.md) | Contexto inicial e investigación pública sobre Mi Caja Digital (histórico). |
 
-Son documentos de octubre de 2026. Para el **estado actual** manda el README y `trazabilidad.md`.
+## Carpetas
 
-## Documentos técnicos
+| Carpeta | Contenido |
+|---|---|
+| [evidencias/](evidencias/README.md) | Capturas del portal, salidas del cliente de integración e informes de ZAP. |
+| [seguridad/](seguridad/README.md) | Kit de pruebas de seguridad: proyecto Katalon, scripts y planes de ZAP. |
+| [tutorial/](tutorial/tutorial.html) | Tutorial interactivo del proyecto en un solo archivo HTML. |
 
-| Archivo | HU | Contenido |
-|---|---|---|
-| [`errores-frecuentes.md`](errores-frecuentes.md) | HU-01 | Errores frecuentes en las planillas y su regla de validación (supuestos por confirmar) |
-| [`modelo-amenazas.md`](modelo-amenazas.md) | HU-03 | Modelo de amenazas según OWASP API Security Top 10 (2023) |
-| [`trazabilidad.md`](trazabilidad.md) | todas | Matriz de trazabilidad por sprint |
+## Convenciones
 
-## Convenciones del equipo
-
-- Una historia de usuario es una sola tarea; pon su ID (`HU-05`) en commits y PRs.
-- Commits en español, en modo imperativo y cortos.
-- Al cerrar una HU, actualiza su fila en `trazabilidad.md` en el mismo PR.
-- Las reglas de validación están duplicadas en `api/src/validacion/reglas.js` y `web/src/validacion/reglas.js`:
-  si cambias una, cambia la otra.
-- No usar Jest ni Supertest: las pruebas son `node --test` y Katalon.
+- Una historia de usuario es una sola tarea; su ID (`HU-05`) acompaña commits, PRs y este directorio.
+- Al cerrar una HU se actualiza `docs/trazabilidad.md` en el mismo PR.
+- El estado de las cifras del último sprint se mantiene en `docs/sprint10-backlog.md`.

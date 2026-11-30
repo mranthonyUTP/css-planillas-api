@@ -45,3 +45,51 @@ CREATE TABLE IF NOT EXISTS cargas (
 );
 
 CREATE INDEX IF NOT EXISTS cargas_empresa_fecha ON cargas (empresa_ruc, fecha DESC);
+
+-- Las planillas conservan sus intentos y registros de carga.
+CREATE TABLE IF NOT EXISTS planilla_series (
+  id uuid PRIMARY KEY,
+  empresa_ruc text NOT NULL,
+  estado text NOT NULL,
+  creada_en timestamptz NOT NULL,
+  actualizada_en timestamptz NOT NULL,
+  snapshot jsonb NOT NULL
+);
+
+-- Permite resultados automáticos también en instalaciones anteriores.
+ALTER TABLE planilla_series DROP CONSTRAINT IF EXISTS planilla_series_estado_check;
+
+CREATE TABLE IF NOT EXISTS planilla_intentos (
+  id uuid PRIMARY KEY,
+  serie_id uuid NOT NULL REFERENCES planilla_series(id),
+  numero integer NOT NULL CHECK (numero > 0),
+  snapshot jsonb NOT NULL,
+  UNIQUE (serie_id, numero),
+  UNIQUE (serie_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS planilla_eventos (
+  id uuid PRIMARY KEY,
+  serie_id uuid NOT NULL REFERENCES planilla_series(id),
+  intento_id uuid NOT NULL,
+  numero integer NOT NULL CHECK (numero > 0),
+  fecha timestamptz NOT NULL,
+  clave text,
+  snapshot jsonb NOT NULL,
+  FOREIGN KEY (serie_id, intento_id) REFERENCES planilla_intentos(serie_id, id),
+  UNIQUE (serie_id, numero),
+  UNIQUE (serie_id, clave)
+);
+
+CREATE INDEX IF NOT EXISTS planilla_series_empresa_fecha ON planilla_series (empresa_ruc, actualizada_en DESC);
+
+-- HU-32: la misma clave de la misma empresa devuelve el intento de carga ya guardado.
+-- La unicidad es por empresa porque la primera carga todavía no tiene serie.
+CREATE TABLE IF NOT EXISTS cargas_idempotencia (
+  empresa_ruc text        NOT NULL,
+  clave       text        NOT NULL,
+  serie_id    uuid        NOT NULL,
+  intento_id  uuid        NOT NULL,
+  creada_en   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (empresa_ruc, clave)
+);

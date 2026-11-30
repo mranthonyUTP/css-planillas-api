@@ -21,9 +21,12 @@
 | 9 | Nombre del trabajador vacío | Nombre | `(vacío)` | Media | Sí |
 | 10 | Planilla sin trabajadores | Archivo | Solo el encabezado | Media | Sí |
 | 11 | Archivo en un formato no admitido | Archivo | `.pdf`, `.xls` antiguo | Media | Sí |
-| 12 | Trabajador repetido en la misma planilla | Cédula | La misma cédula dos veces | Media | No (Sprint 3) |
+| 12 | Trabajador repetido en la misma planilla | Cédula / Documento | La misma identidad dos veces | Media | Sí |
 | 13 | Período de la planilla futuro o inválido | Período | `2026-13` | Baja | Parcial: valida el formato AAAA-MM |
 | 14 | Salario por debajo del mínimo legal para la ocupación | Salario | Depende de la tabla vigente | Baja | No (requiere la tabla oficial) |
+| 15 | Pasaporte con formato inválido | Número de documento | `AB 12-3` | Alta | Sí (HU-24) |
+| 16 | Horas extras declaradas con sueldo base en cero | Horas extras | `sueldo=0`, `horas_extras=45` | Alta | Sí (HU-24) |
+| 17 | Salario devengado mayor a cero con 0 días laborados | Días laborados | `salario=900`, `dias_laborados=0` | Alta | Sí (HU-24) |
 
 ## Criterio de terminado
 

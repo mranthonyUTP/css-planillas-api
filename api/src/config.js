@@ -15,6 +15,7 @@ export const config = {
   authModo: env.AUTH_MODE ?? 'local',
   jwtSecret: env.JWT_SECRET ?? 'solo-para-desarrollo-cambiar-en-staging',
   jwtDuracion: env.JWT_TTL ?? '1h',
+  demoClave: env.DEMO_PASSWORD ?? 'demo1234',
   oidcIssuer: env.OIDC_ISSUER ?? '',
   oidcAudience: env.OIDC_AUDIENCE ?? '',
   // Límite del archivo de planilla.
@@ -33,11 +34,10 @@ export const config = {
 };
 
 export function validarConfig() {
-  if (config.entorno === 'production' && config.authModo === 'local' && config.jwtSecret.startsWith('solo-para')) {
-    throw new Error('JWT_SECRET debe definirse en producción.');
-  }
+  if (!['local', 'oidc'].includes(config.authModo)) throw new Error('AUTH_MODE debe ser local u oidc.');
+  if (config.entorno === 'production' && config.authModo === 'local') throw new Error('El acceso local de demostración está deshabilitado en producción; configura OIDC.');
   reglasActivas(config.reglasDesactivadas); // falla si hay un id desconocido
-  if (config.authModo === 'oidc' && !config.oidcIssuer) {
-    throw new Error('AUTH_MODE=oidc requiere OIDC_ISSUER.');
+  if (config.authModo === 'oidc' && (!config.oidcIssuer || !config.oidcAudience)) {
+    throw new Error('AUTH_MODE=oidc requiere OIDC_ISSUER y OIDC_AUDIENCE.');
   }
 }

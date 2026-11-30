@@ -1,7 +1,8 @@
 // Lector de CSV simple para el modo simulado.
 // Soporta comillas dobles, comas dentro de comillas y saltos de línea \n o \r\n.
-// La API real usará csv-parse y exceljs (ver CLAUDE.md).
+// La API real usará csv-parse y exceljs (ver docs/contexto-tecnico.md).
 
+import { normalizarEncabezado } from '../../../shared/planillas.js';
 export function leerCsv(texto) {
   const filas = [];
   let fila = [];
@@ -41,25 +42,19 @@ export function leerCsv(texto) {
     filas.push(fila);
   }
 
-  const noVacias = filas.filter((f) => f.some((v) => v.trim() !== ''));
+  const noVacias = filas.map((valores, indice) => ({ valores, numero: indice + 1 })).filter(({ valores }) => valores.some((v) => v.trim() !== ''));
   if (noVacias.length === 0) return { encabezados: [], registros: [] };
 
-  const encabezados = noVacias[0].map((h) => normalizarEncabezado(h));
-  const registros = noVacias.slice(1).map((valores) => {
-    const registro = {};
+  if (enComillas) throw new Error('Hay comillas sin cerrar en el archivo CSV.');
+  if (noVacias.length > 10001) throw new Error('El archivo supera el límite técnico de 10 000 registros.');
+  const encabezados = noVacias[0].valores.map(normalizarEncabezado);
+  while (encabezados.at(-1) === '') encabezados.pop();
+  const registros = noVacias.slice(1).map(({ valores, numero }) => {
+    const registro = { __fila: numero };
     encabezados.forEach((h, idx) => {
       registro[h] = (valores[idx] ?? '').trim();
     });
     return registro;
   });
-  return { encabezados, registros };
-}
-
-function normalizarEncabezado(h) {
-  return h
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\s+/g, '_');
+  return { encabezados, registros, filaEncabezado: noVacias[0].numero };
 }

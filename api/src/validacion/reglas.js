@@ -2,6 +2,7 @@
 // Base para HU-01 (errores frecuentes) y HU-09 (pruebas unitarias).
 // Deben confirmarse contra la normativa vigente de la CSS antes de usarse en producción.
 
+import { esFormatoSipe, validarFormatoSipe, construirTrabajadores, erroresIdentidad, centimos, diasDelPeriodo } from '../../../shared/planillas.js';
 export const COLUMNAS_OBLIGATORIAS = [
   'cedula',
   'nombre',
@@ -40,7 +41,7 @@ export function validarEncabezados(encabezados) {
   }));
 }
 
-export function validarRegistro(registro, numeroFila, activas = new Set(IDS_REGLAS)) {
+export function validarRegistro(registro, numeroFila, activas = new Set(IDS_REGLAS), { maxDias = 31 } = {}) {
   const errores = [];
   const agregar = (campo, valor, problema, solucion) =>
     errores.push({ fila: numeroFila, campo: NOMBRES_CAMPO[campo], valor: valor === '' ? '(vacío)' : valor, problema, solucion });
@@ -73,9 +74,14 @@ export function validarRegistro(registro, numeroFila, activas = new Set(IDS_REGL
   if (!activas.has('dias_laborados')) {
     // regla desactivada por feature flag
   } else if (dias === '') {
-    agregar('dias_laborados', dias, 'Este campo es obligatorio.', 'Indica un número entre 0 y 31.');
-  } else if (!/^\d+$/.test(dias) || Number(dias) > 31) {
-    agregar('dias_laborados', dias, 'El mes no puede tener más de 31 días.', 'Indica un número entero entre 0 y 31.');
+    agregar('dias_laborados', dias, 'Este campo es obligatorio.', `Indica un número entre 0 y ${maxDias}.`);
+  } else if (!/^\d+$/.test(dias) || Number(dias) > maxDias) {
+    agregar('dias_laborados', dias, `El mes no puede tener más de ${maxDias} días.`, `Indica un número entero entre 0 y ${maxDias}.`);
+  }
+
+  // HU-24: consistencia entre días laborados y salario devengado
+  if (activas.has('salario') && activas.has('dias_laborados') && /^\d+(\.\d{1,2})?$/.test(salario) && Number(salario) > 0 && dias === '0') {
+    agregar('dias_laborados', dias, 'Se declaró salario mayor que 0 con 0 días laborados.', `Indica los días efectivamente laborados en el período (entre 1 y ${maxDias}).`);
   }
 
   const codigo = registro.codigo_ocupacion ?? '';
@@ -91,10 +97,12 @@ export function validarRegistro(registro, numeroFila, activas = new Set(IDS_REGL
 }
 
 // Valida una planilla ya leída. Las filas se numeran como en Excel: la 1 es el encabezado.
-export function validarPlanilla({ encabezados, registros }, activas = new Set(IDS_REGLAS)) {
+export function validarPlanilla(datos, activas = new Set(IDS_REGLAS), { periodo = '' } = {}) {
+  if (esFormatoSipe(datos.encabezados)) return validarFormatoSipe(datos);
+  const { encabezados, registros } = datos;
   const erroresEncabezado = validarEncabezados(encabezados);
   if (erroresEncabezado.length > 0) {
-    return { errores: erroresEncabezado, filas: registros.length, filasConError: 0, totalSalarios: 0 };
+    return { errores: erroresEncabezado, filas: registros.length, filasConError: 0, totalSalarios: 0, formato: 'demo-5-columnas', estructuraValida: false, trabajadores: [] };
   }
 
   if (registros.length === 0) {
@@ -102,12 +110,17 @@ export function validarPlanilla({ encabezados, registros }, activas = new Set(ID
       errores: [{ fila: 2, campo: 'Archivo', valor: '(sin filas)', problema: 'La planilla no tiene trabajadores.', solucion: 'Agrega al menos un trabajador debajo del encabezado.' }],
       filas: 0,
       filasConError: 0,
-      totalSalarios: 0,
+      totalSalarios: 0, formato: 'demo-5-columnas', estructuraValida: true, trabajadores: [],
     };
   }
 
-  const errores = registros.flatMap((r, i) => validarRegistro(r, i + 2, activas));
+  const maxDias = diasDelPeriodo(periodo);
+  const errores = registros.flatMap((r, i) => validarRegistro(r, Number(r.__fila) || i + 2, activas, { maxDias }));
+  errores.push(...erroresIdentidad(construirTrabajadores(registros, errores, 'demo-5-columnas')));
   const filasConError = new Set(errores.map((e) => e.fila)).size;
-  const totalSalarios = registros.reduce((s, r) => s + (Number(r.salario) || 0), 0);
-  return { errores, filas: registros.length, filasConError, totalSalarios };
+  const importes = registros.map((r) => centimos(r.salario));
+  const totalSalarios = importes.reduce((s, n) => s + (n ?? 0), 0) / 100;
+  return { errores, filas: registros.length, filasConError, totalSalarios, formato: 'demo-5-columnas', estructuraValida: true,
+    salariosValidos: importes.filter((n) => n !== null).length, totalSalariosParcial: importes.some((n) => n === null),
+    trabajadores: construirTrabajadores(registros, errores, 'demo-5-columnas') };
 }

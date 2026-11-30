@@ -1,99 +1,150 @@
-// Almacenamiento en PostgreSQL. Misma interfaz que store/memoria.js.
+// Misma interfaz y reglas que memoria.js. Intentos y eventos se agregan sin reescribirlos.
 import { readFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { conflicto } from '../errores.js';
+import { aplicarRevisionOperador } from '../../../shared/revision-operador.js';
+import { conflicto, noEncontrado } from '../errores.js';
+import { crearSerie, agregarIntento, resumirSerie, cargaDeEvento, intentoConEstado } from './dominio.js';
 
-const aValidacion = (f) => ({
-  id: f.id,
-  empresaRuc: f.empresa_ruc,
-  usuario: f.usuario,
-  archivo: f.archivo,
-  periodo: f.periodo,
-  tipo: f.tipo,
-  filas: f.filas,
-  filasConError: f.filas_con_error,
-  totalSalarios: Number(f.total_salarios),
-  errores: f.errores,
-  valida: f.valida,
-  validadaEn: f.validada_en.toISOString(),
-});
-
-const aEnvio = (f) => ({
-  id: f.id,
-  confirmacion: f.confirmacion,
-  enviadoEn: f.enviado_en.toISOString(),
-  enviadoPor: f.enviado_por,
-  validacionId: f.validacion_id,
-  clave: f.idempotency_key,
-});
+const DETALLE = `s.snapshot || jsonb_build_object(
+  'intentos', COALESCE((SELECT jsonb_agg(i.snapshot ORDER BY i.numero)
+    FROM planilla_intentos i WHERE i.serie_id = s.id), '[]'::jsonb),
+  'eventos', COALESCE((SELECT jsonb_agg(e.snapshot ORDER BY e.numero)
+    FROM planilla_eventos e WHERE e.serie_id = s.id), '[]'::jsonb)
+) AS detalle`;
+const cabecera = ({ intentos, eventos, ...serie }) => serie;
 
 export async function crearStorePostgres(url) {
   const pool = new pg.Pool({ connectionString: url });
-  const esquema = await readFile(new URL('./esquema.sql', import.meta.url), 'utf8');
-  await pool.query(esquema);
+  try {
+    const esquema = await readFile(new URL('./esquema.sql', import.meta.url), 'utf8');
+    const cliente = await pool.connect();
+    try {
+      await cliente.query('BEGIN');
+      await cliente.query('SELECT pg_advisory_xact_lock(903215, 1)');
+      await cliente.query(esquema);
+      await cliente.query('COMMIT');
+    } catch (error) {
+      await cliente.query('ROLLBACK');
+      throw error;
+    } finally { cliente.release(); }
+  } catch (error) {
+    await pool.end();
+    throw error;
+  }
 
-  const buscarEnvio = async (ruc, clave) => {
-    const { rows } = await pool.query('SELECT * FROM envios WHERE empresa_ruc = $1 AND idempotency_key = $2', [ruc, clave]);
-    return rows[0] ? aEnvio(rows[0]) : null;
-  };
+  async function transaccion(operacion) {
+    const cliente = await pool.connect();
+    try {
+      await cliente.query('BEGIN');
+      const resultado = await operacion(cliente);
+      await cliente.query('COMMIT');
+      return resultado;
+    } catch (error) {
+      await cliente.query('ROLLBACK');
+      if (error.code === '23505') throw conflicto('El intento o la decisión ya existe.', 'registro_existente');
+      throw error;
+    } finally { cliente.release(); }
+  }
+
+  async function obtenerPlanilla(id, rucs, cliente = pool) {
+    const { rows } = await cliente.query(
+      `SELECT ${DETALLE} FROM planilla_series s WHERE s.id = $1 AND s.empresa_ruc = ANY($2::text[])`, [id, rucs],
+    );
+    return rows[0]?.detalle ?? null;
+  }
+
+  async function bloquearSerie(cliente, id, rucs) {
+    const { rowCount } = await cliente.query(
+      'SELECT id FROM planilla_series WHERE id = $1 AND empresa_ruc = ANY($2::text[]) FOR UPDATE', [id, rucs],
+    );
+    if (!rowCount) throw noEncontrado('No encontramos esa planilla.');
+    // La relectura después del bloqueo incorpora los cambios ya confirmados por otra conexión.
+    return obtenerPlanilla(id, rucs, cliente);
+  }
+
+  async function persistir(cliente, serie, original) {
+    if (original) await cliente.query(
+      'UPDATE planilla_series SET estado = $2, actualizada_en = $3, snapshot = $4 WHERE id = $1',
+      [serie.id, serie.estado, serie.actualizadaEn, JSON.stringify(cabecera(serie))],
+    );
+    else await cliente.query(
+      `INSERT INTO planilla_series (id, empresa_ruc, estado, creada_en, actualizada_en, snapshot)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [serie.id, serie.empresaRuc, serie.estado, serie.creadaEn, serie.actualizadaEn, JSON.stringify(cabecera(serie))],
+    );
+    for (const intento of serie.intentos.slice(original?.intentos.length ?? 0)) await cliente.query(
+      'INSERT INTO planilla_intentos (id, serie_id, numero, snapshot) VALUES ($1, $2, $3, $4)',
+      [intento.id, serie.id, intento.numero, JSON.stringify(intento)],
+    );
+    const anteriores = original?.eventos.length ?? 0;
+    for (const [indice, evento] of serie.eventos.slice(anteriores).entries()) await cliente.query(
+      `INSERT INTO planilla_eventos (id, serie_id, intento_id, numero, fecha, clave, snapshot)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [evento.id, serie.id, evento.intentoId, anteriores + indice + 1, evento.fecha, evento.clave ?? null, JSON.stringify(evento)],
+    );
+  }
+
+  async function seriesPermitidas(rucs) {
+    const { rows } = await pool.query(
+      `SELECT ${DETALLE} FROM planilla_series s WHERE s.empresa_ruc = ANY($1::text[])
+       ORDER BY s.actualizada_en DESC, s.id`, [rucs],
+    );
+    return rows.map((fila) => fila.detalle);
+  }
+
+  const buscarClave = (ejecutor, empresaRuc, clave) => ejecutor.query(
+    'SELECT serie_id, intento_id FROM cargas_idempotencia WHERE empresa_ruc = $1 AND clave = $2', [empresaRuc, clave],
+  );
 
   return {
     tipo: 'postgres',
-
-    async guardarValidacion(v) {
-      await pool.query(
-        `INSERT INTO validaciones (id, empresa_ruc, usuario, archivo, periodo, tipo, filas, filas_con_error, total_salarios, errores, valida, validada_en)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-        [v.id, v.empresaRuc, v.usuario, v.archivo, v.periodo, v.tipo, v.filas, v.filasConError, v.totalSalarios, JSON.stringify(v.errores), v.valida, v.validadaEn],
-      );
-      return v;
+    async buscarIntentoPorClave({ empresaRuc, clave }) {
+      const { rows } = await buscarClave(pool, empresaRuc, clave);
+      if (!rows[0]) return null;
+      const serie = await obtenerPlanilla(rows[0].serie_id, [empresaRuc]);
+      return serie ? intentoConEstado(serie, rows[0].intento_id) : null;
     },
-
-    async obtenerValidacion(id, ruc) {
-      const { rows } = await pool.query('SELECT * FROM validaciones WHERE id = $1 AND empresa_ruc = $2', [id, ruc]);
-      return rows[0] ? aValidacion(rows[0]) : null;
-    },
-
-    buscarEnvio,
-
-    async crearEnvio({ ruc, clave, validacion, usuario, periodo }) {
-      const [anio, mes] = periodo.split('-');
-      try {
-        const { rows } = await pool.query(
-          `INSERT INTO envios (id, empresa_ruc, idempotency_key, validacion_id, confirmacion, enviado_por)
-           VALUES ($1, $2, $3, $4, 'PL-' || $5 || '-' || $6 || '-' || lpad(nextval('confirmaciones_seq')::text, 6, '0'), $7)
-           RETURNING *`,
-          [randomUUID(), ruc, clave, validacion.id, anio, mes, usuario],
+    async guardarIntento({ serieId, intento, clave }) {
+      return transaccion(async (cliente) => {
+        if (clave) {
+          // HU-32: el bloqueo por empresa y clave evita que dos reintentos simultáneos creen dos series.
+          await cliente.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`carga:${intento.empresaRuc}:${clave}`]);
+          const { rows } = await buscarClave(cliente, intento.empresaRuc, clave);
+          if (rows[0]) {
+            const serie = await obtenerPlanilla(rows[0].serie_id, [intento.empresaRuc], cliente);
+            const previo = serie && intentoConEstado(serie, rows[0].intento_id);
+            if (previo) return previo;
+          }
+        }
+        const original = serieId ? await bloquearSerie(cliente, serieId, [intento.empresaRuc]) : null;
+        const serie = agregarIntento(original ?? crearSerie(intento), intento);
+        await persistir(cliente, serie, original);
+        if (clave) await cliente.query(
+          'INSERT INTO cargas_idempotencia (empresa_ruc, clave, serie_id, intento_id) VALUES ($1, $2, $3, $4)',
+          [serie.empresaRuc, clave, serie.id, serie.intentos.at(-1).id],
         );
-        return { envio: aEnvio(rows[0]), repetido: false };
-      } catch (e) {
-        if (e.code !== '23505') throw e;
-        // Violación de unicidad: o la clave ya se usó (reintento) o la validación ya se envió.
-        const previo = await buscarEnvio(ruc, clave);
-        if (previo) return { envio: previo, repetido: true };
-        throw conflicto('Esta planilla ya fue enviada. Consulta su comprobante en el historial.', 'ya_enviada');
-      }
+        return { ...structuredClone(serie.intentos.at(-1)), estado: serie.estado };
+      });
     },
-
-    async registrarCarga(c) {
-      await pool.query(
-        `INSERT INTO cargas (id, empresa_ruc, usuario, periodo, archivo, tipo, resultado, confirmacion)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [randomUUID(), c.empresaRuc, c.usuario, c.periodo, c.archivo, c.tipo, c.resultado, c.confirmacion ?? null],
-      );
-    },
-
-    async listarCargas(ruc) {
+    async listarPlanillas(rucs) { return (await seriesPermitidas(rucs)).map(resumirSerie); },
+    obtenerPlanilla,
+    async obtenerSerieAnterior({ id, empresaRuc, tipo, periodo }) {
       const { rows } = await pool.query(
-        'SELECT id, fecha, periodo, archivo, usuario, tipo, resultado, confirmacion FROM cargas WHERE empresa_ruc = $1 ORDER BY fecha DESC LIMIT 500',
-        [ruc],
+        `SELECT ${DETALLE} FROM planilla_series s
+         WHERE s.empresa_ruc = $1 AND s.id <> $2 AND s.snapshot->>'tipo' = $3 AND s.snapshot->>'periodo' < $4
+         ORDER BY s.snapshot->>'periodo' DESC, s.actualizada_en DESC, s.id LIMIT 1`, [empresaRuc, id, tipo, periodo],
       );
-      return rows.map((f) => ({ ...f, fecha: f.fecha.toISOString() }));
+      return rows[0]?.detalle ?? null;
     },
-
-    async cerrar() {
-      await pool.end();
+    async revisarOperador(entrada) {
+      return transaccion(async cliente => { const original = await bloquearSerie(cliente, entrada.idSerie, entrada.rucs); const serie = aplicarRevisionOperador(original, entrada); if (serie.eventos.length !== original.eventos.length) await persistir(cliente, serie, original); return serie; });
     },
+    async listarCargas(rucs) {
+      return (await seriesPermitidas(rucs))
+        .flatMap((serie) => serie.eventos.filter(e => e.accion === 'carga').map((evento) => cargaDeEvento(serie, evento)))
+        .sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 500)
+        .map(({ empresaRuc, ...carga }) => carga);
+    },
+    async cerrar() { await pool.end(); },
   };
 }

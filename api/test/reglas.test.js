@@ -28,6 +28,17 @@ test('rechaza más de 31 días laborados', () => {
   assert.equal(error.campo, 'Días laborados');
 });
 
+test('ajusta los días laborados a la duración del período', () => {
+  const csv = (dias) => `Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,${dias},2411`;
+  const dias = (periodo, valor) => validarPlanilla(leerCsv(csv(valor)), undefined, { periodo }).errores.some((e) => e.campo === 'Días laborados');
+  assert.equal(dias('2027-02', 30), true);
+  assert.equal(dias('2027-02', 28), false);
+  assert.equal(dias('2028-02', 29), false);
+  assert.equal(dias('2028-02', 30), true);
+  assert.equal(dias('2027-04', 30), false);
+  assert.equal(dias('2027-04', 31), true);
+});
+
 test('rechaza un salario vacío o con símbolo de moneda', () => {
   assert.equal(validarRegistro({ ...valido, salario: '' }, 2)[0].valor, '(vacío)');
   assert.equal(validarRegistro({ ...valido, salario: 'B/. 1100' }, 2)[0].campo, 'Salario devengado');
@@ -66,4 +77,9 @@ test('una regla desactivada no reporta errores y las demás siguen activas', () 
 
 test('reglasActivas rechaza ids desconocidos', () => {
   assert.throws(() => reglasActivas(['no_existe']), /desconocidas: no_existe/);
+});
+
+test('HU-24: rechaza salario mayor que 0 cuando dias_laborados es 0', () => {
+  const errores = validarRegistro({ ...valido, salario: '850.00', dias_laborados: '0' }, 2);
+  assert.equal(errores.some((e) => e.campo === 'Días laborados'), true);
 });

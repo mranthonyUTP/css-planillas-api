@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>La Empresa A inicia sesión y recibe un JWT con el rol y el RUC correctos.</description>
+   <name>TC01_LoginEmpresaA</name>
+   <tag>seguridad</tag>
+   <comment></comment>
+   <testCaseGuid>e9836815-d9aa-450d-8c85-4fef3be6ff79</testCaseGuid>
+</TestCaseEntity>

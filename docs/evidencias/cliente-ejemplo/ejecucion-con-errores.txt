@@ -1,0 +1,20 @@
+== Cliente de integración (HU-29), archivo con errores · 2026-11-25T06:39:55-05:00
+{
+  "empresa": "Empresa de demostración, S.A.",
+  "serieId": "e87503dc-4a97-4f07-aa1a-d534bf484973",
+  "intento": 1,
+  "archivo": "planilla_con_errores.csv",
+  "formato": "demo-5-columnas",
+  "periodo": "2026-11",
+  "filas": 5,
+  "trabajadores": 5,
+  "totalSalarios": 3080.5,
+  "valida": false,
+  "errores": 5
+}
+Fila 3 · Cédula: La cédula no tiene un formato válido.
+Fila 3 · Días laborados: El mes no puede tener más de 31 días.
+Fila 4 · Salario devengado: Este campo es obligatorio.
+Fila 5 · Código de ocupación: El código no existe en el catálogo.
+Fila 6 · Salario devengado: El salario debe ser un número.
+salida: 1

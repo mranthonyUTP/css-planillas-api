@@ -2,29 +2,29 @@
 import { parse } from 'csv-parse/sync';
 import ExcelJS from 'exceljs';
 import { solicitudInvalida } from '../errores.js';
+import { normalizarEncabezado as normalizar } from '../../../shared/planillas.js';
 
 export function normalizarEncabezado(h) {
-  return String(h ?? '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\s+/g, '_');
+  return normalizar(h);
 }
 
 function construir(filas) {
-  const noVacias = filas.filter((f) => f.some((v) => String(v ?? '').trim() !== ''));
+  const noVacias = filas.map((valores, indice) => ({ valores, numero: indice + 1 })).filter(({ valores }) => valores.some((v) => String(v ?? '').trim() !== ''));
   if (noVacias.length === 0) return { encabezados: [], registros: [] };
-  const encabezados = noVacias[0].map(normalizarEncabezado);
-  const registros = noVacias.slice(1).map((valores) =>
-    Object.fromEntries(encabezados.map((h, i) => [h, String(valores[i] ?? '').trim()])),
-  );
-  return { encabezados, registros };
+  if (noVacias.length > 10001) throw solicitudInvalida('El archivo supera el límite técnico de 10 000 registros.');
+  const encabezados = noVacias[0].valores.map(normalizarEncabezado);
+  while (encabezados.at(-1) === '') encabezados.pop();
+  if (encabezados.length > 100) throw solicitudInvalida('El archivo contiene demasiadas columnas.');
+  const registros = noVacias.slice(1).map(({ valores, numero }) => ({ ...Object.fromEntries(encabezados.map((h, i) => [h, String(valores[i] ?? '').trim()])), __fila: numero }));
+  return { encabezados, registros, filaEncabezado: noVacias[0].numero };
 }
 
 export function leerCsv(buffer) {
   try {
-    const filas = parse(buffer, { bom: true, relax_column_count: true, skip_empty_lines: true });
+    const texto = buffer.toString('utf8');
+    // Excel en Windows exporta CSV en Latin-1; si el UTF-8 deja caracteres rotos, se reintenta con esa codificación.
+    const contenido = texto.includes('\uFFFD') ? buffer.toString('latin1') : texto;
+    const filas = parse(contenido, { bom: true, relax_column_count: true });
     return construir(filas);
   } catch {
     throw solicitudInvalida('No pudimos leer el archivo CSV. Revisa que esté separado por comas.');
@@ -36,6 +36,7 @@ function textoCelda(celda) {
   if (v === null || v === undefined) return '';
   if (typeof v === 'object') {
     if ('result' in v) return String(v.result ?? '');
+    if ('formula' in v || 'sharedFormula' in v) return `=${v.formula ?? v.sharedFormula}`;
     if ('richText' in v) return v.richText.map((t) => t.text).join('');
     if ('text' in v) return String(v.text);
     if (v instanceof Date) return v.toISOString().slice(0, 10);
@@ -52,6 +53,7 @@ export async function leerXlsx(buffer) {
   }
   const hoja = libro.worksheets[0];
   if (!hoja) return { encabezados: [], registros: [] };
+  if (hoja.rowCount > 10001 || hoja.columnCount > 100) throw solicitudInvalida('El archivo supera el límite técnico de filas o columnas.');
   const filas = [];
   const columnas = hoja.columnCount;
   hoja.eachRow({ includeEmpty: true }, (fila) => {

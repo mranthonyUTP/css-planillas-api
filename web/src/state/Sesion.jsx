@@ -1,64 +1,39 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-
-// Guarda la sesión y la planilla en curso. Se conserva en sessionStorage para que
-// recargar la página no saque al usuario del flujo; se borra al cerrar la pestaña.
-
-const CLAVE = 'portal-planillas-sesion';
-const SesionContext = createContext(null);
-
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+const ORIGEN = import.meta.env.VITE_API_URL || 'demo';
+const CLAVE = `portal-planillas-sesion-v3:${ORIGEN}`;
+const Contexto = createContext(null);
 function leer() {
   try {
-    return JSON.parse(sessionStorage.getItem(CLAVE)) ?? {};
-  } catch {
-    return {};
-  }
+    const datos = JSON.parse(sessionStorage.getItem(CLAVE)) ?? {};
+    return datos.sesion && !['ELABORADOR', 'OPERADOR'].includes(datos.sesion.rol) ? {} : datos;
+  } catch { return {}; }
 }
-
-function escribir(valor) {
-  try {
-    sessionStorage.setItem(CLAVE, JSON.stringify(valor));
-  } catch {
-    // Sin almacenamiento disponible: el estado vive solo en memoria.
-  }
-}
-
 export function SesionProvider({ children }) {
   const [estado, setEstado] = useState(leer);
-
-  const actualizar = useCallback((cambios) => {
-    setEstado((previo) => {
-      const nuevo = { ...previo, ...cambios };
-      escribir(nuevo);
-      return nuevo;
-    });
-  }, []);
-
+  const actualizar = useCallback((cambios) => setEstado((anterior) => {
+    const nuevo = { ...anterior, ...cambios };
+    try { sessionStorage.setItem(CLAVE, JSON.stringify(nuevo)); } catch { /* La sesión sigue en memoria. */ }
+    return nuevo;
+  }), []);
   useEffect(() => {
-    const expirar = () => actualizar({ sesion: null, validacion: null, envio: null });
+    const expirar = () => actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null });
     window.addEventListener('sesion-expirada', expirar);
     return () => window.removeEventListener('sesion-expirada', expirar);
   }, [actualizar]);
-
-  const valor = useMemo(
-    () => ({
-      sesion: estado.sesion ?? null,
-      validacion: estado.validacion ?? null,
-      envio: estado.envio ?? null,
-      iniciar: (sesion) => actualizar({ sesion, validacion: null, envio: null }),
-      cerrar: () => actualizar({ sesion: null, validacion: null, envio: null }),
-      // Cada validación nueva recibe su propia clave de idempotencia (HU-08).
-      guardarValidacion: (validacion) =>
-        actualizar({ validacion: { ...validacion, idempotencyKey: crypto.randomUUID() }, envio: null }),
-      guardarEnvio: (envio) => actualizar({ envio }),
-    }),
-    [estado, actualizar],
-  );
-
-  return <SesionContext.Provider value={valor}>{children}</SesionContext.Provider>;
+  const empresas = estado.sesion?.empresas ?? (estado.sesion?.empresa ? [estado.sesion.empresa] : []);
+  const empresaActiva = empresas.find((e) => e.ruc === estado.empresaActivaRuc) ?? empresas.find((e) => e.ruc === estado.sesion?.empresa?.ruc) ?? empresas[0] ?? null;
+  const referencias = useRef(new Map());
+  const guardarReferencia = useCallback((serieId, archivo) => {
+    if (!serieId) return;
+    if (archivo) referencias.current.set(serieId, archivo); else referencias.current.delete(serieId);
+  }, []);
+  const obtenerReferencia = useCallback((serieId) => (serieId ? referencias.current.get(serieId) ?? null : null), []);
+  const valor = useMemo(() => ({ sesion: estado.sesion ?? null, empresaActiva, validacion: estado.validacion ?? null, envio: estado.envio ?? null,
+    seleccionarEmpresa: (ruc) => { if (empresas.some((e) => e.ruc === ruc)) actualizar({ empresaActivaRuc: ruc }); },
+    iniciar: (sesion) => { referencias.current.clear(); actualizar({ sesion, empresaActivaRuc: sesion.empresa.ruc, validacion: null, envio: null }); },
+    cerrar: () => { referencias.current.clear(); actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null }); },
+    guardarReferencia, obtenerReferencia,
+    guardarValidacion: (validacion) => actualizar({ validacion, envio: null }), guardarEnvio: (envio) => actualizar({ envio }) }), [estado, actualizar, empresaActiva, guardarReferencia, obtenerReferencia]);
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
-
-export function useSesion() {
-  const contexto = useContext(SesionContext);
-  if (!contexto) throw new Error('useSesion debe usarse dentro de SesionProvider');
-  return contexto;
-}
+export const useSesion = () => useContext(Contexto);

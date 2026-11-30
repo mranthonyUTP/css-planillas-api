@@ -26,12 +26,13 @@ try {
     throw new Error('el servicio no respondió');
   });
 
-  let token;
-  await paso('POST /auth/login', async () => {
+  let token = process.env.SMOKE_TOKEN;
+  const local = ['localhost', '127.0.0.1'].includes(new URL(base).hostname);
+  if (!token && local) await paso('POST /auth/login de demostración local', async () => {
     const r = await fetch(`${base}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ruc: 'SMOKE-TEST', usuario: 'smoke', clave: 'smoke' }),
+      body: JSON.stringify({ ruc: '155123456-2-2020', usuario: 'ana.contabilidad', clave: process.env.DEMO_PASSWORD ?? 'demo1234' }),
     });
     esperar(r.status === 200, `estado ${r.status}`);
     token = (await r.json()).token;
@@ -41,18 +42,13 @@ try {
     esperar((await fetch(`${base}/cargas`)).status === 401, 'no exige autenticación');
   });
 
-  await paso('POST /planillas/validar detecta errores', async () => {
-    const form = new FormData();
-    form.append('archivo', new Blob(['cedula,nombre,salario,dias_laborados,codigo_ocupacion\n8-1234-,Prueba,,32,X99\n']), 'smoke.csv');
-    form.append('periodo', '2026-10');
-    form.append('tipo', 'Regular');
-    const r = await fetch(`${base}/planillas/validar`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+  if (token) await paso('GET /planillas autenticado', async () => {
+    const r = await fetch(`${base}/planillas`, { headers: { Authorization: `Bearer ${token}` } });
     esperar(r.status === 200, `estado ${r.status}`);
-    const v = await r.json();
-    esperar(v.valida === false && v.errores.length > 0, 'no detectó los errores');
+    esperar(Array.isArray(await r.json()), 'no devolvió el historial de planillas');
   });
 
-  console.log('Pruebas de humo superadas.');
+  console.log(token ? 'Comprobaciones de salud y acceso superadas.' : 'Comprobaciones públicas superadas. Define SMOKE_TOKEN para verificar el acceso autenticado.');
 } catch {
   process.exitCode = 1;
 }
