@@ -1,0 +1,15 @@
+== Cliente de integración (HU-29) · 2026-11-25T06:39:01-05:00
+{
+  "empresa": "Empresa de demostración, S.A.",
+  "serieId": "d45bafd2-60c2-4c9a-a548-ee62dc7310f9",
+  "intento": 1,
+  "archivo": "planilla_correcta.csv",
+  "formato": "demo-5-columnas",
+  "periodo": "2026-11",
+  "filas": 5,
+  "trabajadores": 5,
+  "totalSalarios": 5680.5,
+  "valida": true,
+  "errores": 0
+}
+salida: 0

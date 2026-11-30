@@ -10,8 +10,9 @@ import { useSesion } from '../state/Sesion.jsx';
 import { balboas, nombrePeriodo, fechaHora, nombreEstado } from '../formato.js';
 import { estadoIntento } from '../../../shared/estado.js';
 import { calcularCuotasPlanilla } from '../../../shared/planillas.js';
+import { huellaIntento } from '../../../shared/huella.js';
 
-function imprimirComprobante(detalle, intento, cuotas, contraste) {
+function imprimirComprobante(detalle, intento, cuotas, contraste, huella) {
   const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const rev = detalle.revisionInterna;
   const estadoRev = rev?.estado === 'AUTORIZADA' ? 'Autorizada internamente'
@@ -34,7 +35,8 @@ function imprimirComprobante(detalle, intento, cuotas, contraste) {
   <tr><th>Fecha de validación</th><td>${esc(fechaHora(intento.validadaEn))} · Usuario: ${esc(intento.usuario)}</td></tr>
   <tr><th>Registros válidos</th><td>${intento.filas} trabajadores · 0 observaciones de formato</td></tr>
   <tr><th>Contraste de nómina</th><td>${contraste?.estado === 'realizado' ? `Realizado (${contraste.diferencias.length} diferencias)` : 'Sin referencia adjunta'}</td></tr>
-  <tr><th>Estado de aprobación</th><td>${esc(estadoRev)}${rev?.usuario ? ` (${esc(rev.usuario)})` : ''}</td></tr></table>
+  <tr><th>Estado de aprobación</th><td>${esc(estadoRev)}${rev?.usuario ? ` (${esc(rev.usuario)})` : ''}</td></tr>
+  <tr><th>Huella SHA-256</th><td><span style="font-family:monospace;font-size:12px;overflow-wrap:anywhere">${esc(huella || 'No disponible')}</span></td></tr></table>
   <h2>Liquidación referencial de cuotas CSS (Ley 462) y salarios netos</h2>
   <table><tr><th>Concepto</th><th class="num">Monto (B/.)</th></tr>
   <tr><td>Base cotizable declarada</td><td class="num">${esc(balboas(cuotas.baseCotizable))}</td></tr>
@@ -61,6 +63,7 @@ export default function Resumen() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const [recarga, setRecarga] = useState(0);
+  const [huella, setHuella] = useState('');
   useEffect(() => escucharCambiosPlanillas(() => setRecarga(n => n + 1)), []);
   useEffect(() => {
     let vigente = true;
@@ -70,6 +73,15 @@ export default function Resumen() {
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
   }, [serieId, sesion, recarga]);
+  useEffect(() => {
+    const elegido = detalle?.intentos.find(i => i.id === (intentoId ?? detalle.ultimoIntentoId));
+    if (!elegido) { setHuella(''); return; }
+    let vigente = true;
+    huellaIntento(elegido)
+      .then(valor => { if (vigente) setHuella(valor); })
+      .catch(() => { if (vigente) setHuella('no disponible'); });
+    return () => { vigente = false; };
+  }, [detalle, intentoId]);
   const intento = detalle?.intentos.find(i => i.id === (intentoId ?? detalle.ultimoIntentoId));
   if (cargando) return <Marco><p role="status">Cargando el resumen…</p></Marco>;
   if (!intento) return <Marco><Aviso tipo="error">{error || 'No encontramos este intento de la planilla.'}</Aviso><Link className="boton boton-secundario" to="/historial">Volver al historial</Link></Marco>;
@@ -81,6 +93,10 @@ export default function Resumen() {
   const pctPatronal = (cuotas.tasas.ssPatronal * 100).toFixed(2);
   const revision = `/revision/${encodeURIComponent(serieId)}?intento=${encodeURIComponent(intento.id)}`;
   if (!intento.valida) return <Navigate to={revision} replace />;
+  const descargarComprobante = async () => {
+    const valor = huella || await huellaIntento(intento).catch(() => '');
+    imprimirComprobante(detalle, intento, cuotas, contraste, valor);
+  };
   return <Marco><div className="pila resumen-final">
     <div><h1 className="titulo">Resumen de la revisión</h1><p className="subtitulo">Consulta el resultado guardado, la liquidación referencial CSS y el estado de aprobación.</p></div>
     <Pasos actual={3} />
@@ -92,6 +108,10 @@ export default function Resumen() {
       <div className="resumen-metricas"><div><span>Registros del archivo</span><strong className="mono">{intento.filas}</strong></div><div><span>{intento.totalSalariosParcial ? 'Sueldos · suma parcial' : 'Sueldos declarados'}</span><strong className="mono">{intento.estructuraValida === false ? 'Sin evaluar' : balboas(intento.totalSalarios)}</strong></div><div><span>Total estimado CSS</span><strong className="mono">{balboas(cuotas.totalCss)}</strong></div></div>
     </section>
     <section className="resumen-archivo" aria-label="Archivo revisado"><span className="resumen-documento"><Documento size={26} /></span><div><h2>{intento.archivo}</h2><p>{detalle.empresaNombre} · {nombrePeriodo(intento.periodo)} · {intento.tipo}</p><p className="texto-pequeno">Guardado el {fechaHora(intento.validadaEn)} · {intento.usuario}</p></div></section>
+    <section className="tarjeta pila" aria-label="Huella de integridad del intento">
+      <div><h2 className="titulo-tarjeta">Huella de integridad SHA-256</h2><p className="texto-pequeno">Calculada sobre la empresa, el período, el tipo de planilla y las 25 columnas de los {intento.filas} trabajadores validados. Permite comprobar que el comprobante corresponde a este intento.</p></div>
+      <code className="mono romper" style={{ fontSize: 13, background: 'var(--superficie)', padding: '8px 10px', borderRadius: 6 }}>{huella || 'Calculando…'}</code>
+    </section>
     {cuotas.trabajadoresCalculados > 0 && (
       <section className="tarjeta pila" aria-labelledby="titulo-cuotas-css">
         <div className="cabecera-pagina" style={{ marginBottom: 0 }}>
@@ -117,7 +137,7 @@ export default function Resumen() {
     <div className="acciones entre">
       <div className="acciones" style={{ marginTop: 0 }}>
         <Link className="boton boton-secundario" to={revision}>Volver a los resultados</Link>
-        <button type="button" className="boton boton-secundario" onClick={() => imprimirComprobante(detalle, intento, cuotas, contraste)}><Descargar /> Descargar comprobante</button>
+        <button type="button" className="boton boton-secundario" onClick={descargarComprobante}><Descargar /> Descargar comprobante</button>
       </div>
       <div className="acciones" style={{ marginTop: 0 }}>
         {actual && sesion.rol === 'ELABORADOR' && <Link className="boton boton-secundario" to={`/cargar?serie=${encodeURIComponent(serieId)}`}>Cargar corrección</Link>}

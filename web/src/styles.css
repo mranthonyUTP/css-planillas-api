@@ -1,4 +1,4 @@
-/* Portal de Planillas: tokens y estilos. Colores definidos en CLAUDE.md. */
+/* Portal de Planillas: tokens y estilos. Colores definidos en docs/contexto-tecnico.md. */
 :root {
   --azul-marino: #0b2e59;
   --azul-profundo: #071d3a;
@@ -163,6 +163,8 @@ code { font-family: var(--mono); font-size: 0.85em; color: var(--texto-secundari
 .valor-error { color: var(--error-texto); }
 .celda-vacia { text-align: center; color: var(--texto-secundario); padding: 32px !important; }
 .tabla-pie { padding: 14px 22px; border-top: 1px solid var(--borde); font-size: 14px; color: var(--texto-secundario); }
+.tabla-pie.con-paginacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.paginacion { display: flex; align-items: center; gap: 8px; }
 .filtros { display: flex; flex-wrap: wrap; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--borde); }
 .filtros .campo { flex: 1 1 180px; }
 .filtros .campo label { font-size: 14px; }
@@ -204,15 +206,6 @@ code { font-family: var(--mono); font-size: 0.85em; color: var(--texto-secundari
 .comprobante-numero .numero { font-size: 28px; letter-spacing: 1px; color: var(--azul-marino); margin-top: 6px; overflow-wrap: anywhere; }
 .comprobante .resumen { text-align: left; }
 .comprobante .acciones { margin-top: 32px; }
-
-/* Atajos de datos de prueba para la presentación (ver src/demo.js) */
-.demo-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px dashed var(--borde-campo); border-radius: var(--radio); background: #fffaf0; font-size: 14px; color: var(--texto-secundario); }
-.demo-barra > span { font-weight: 600; }
-.demo-botones { display: flex; flex-wrap: wrap; gap: 8px; }
-.demo-archivos { display: grid; justify-content: stretch; }
-.demo-archivos .demo-botones { gap: 8px 18px; }
-.demo-archivos .enlace-accion { font-size: 14px; }
-.ingreso-formulario .demo-barra { margin-top: 16px; }
 
 /* Teléfono */
 @media (max-width: 640px) {
@@ -335,8 +328,6 @@ details[open] > summary.enlace-accion { margin-bottom: 10px; }
 .valor-observado { color: var(--error-texto); }
 .valor-corregido { color: var(--exito-texto); }
 .estado-vacio { padding: 30px 20px; text-align: center; color: var(--texto-secundario); }
-.ingreso-formulario .demo-botones { width: 100%; }
-.ingreso-formulario .demo-botones .boton { width: 100%; justify-content: flex-start; font-size: 13px; min-height: 40px; padding: 8px 12px; }
 
 @media (max-width: 900px) {
   .banda-archivo { gap: 18px; }
@@ -400,6 +391,7 @@ details[open] > summary.enlace-accion { margin-bottom: 10px; }
 /* Refinamiento compartido de acciones y consulta de versiones. */
 .enlace-accion, .enlace-icono, .enlace-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 7px; background: var(--azul-claro); color: var(--azul-accion); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center; max-width: 100%; }
 .enlace-accion:hover, .enlace-icono:hover, .enlace-boton:hover { background: #dde8f5; text-decoration: none; color: var(--azul-marino); }
+.enlace-accion:disabled, .enlace-accion:disabled:hover { opacity: .55; cursor: not-allowed; background: var(--fondo); color: var(--texto-secundario); }
 .enlace-claro { padding: 10px 14px; border-radius: 7px; background: rgba(255,255,255,.1); text-decoration: none; }
 .enlace-claro:hover { background: rgba(255,255,255,.18); }
 .boton { border-radius: 7px; font-size: 14px; }
@@ -442,4 +434,33 @@ summary.enlace-accion { justify-content: flex-start; width: fit-content; cursor:
   .comparacion-despejada .comparacion-selectores .campo { flex: none; width: 100%; }
   .comparacion-despejada .serie-resumen { padding: 0; }
   .enlace-accion, .enlace-icono { overflow-wrap: anywhere; }
+}
+.guia-columnas { margin: 0 0 20px; padding: 0; }
+.guia-columnas-boton { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border: 0; background: none; color: var(--texto); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.guia-columnas-boton:hover { background: var(--azul-claro); }
+.guia-columnas-boton:focus-visible { outline-offset: -3px; }
+.guia-columnas-icono { font-size: 22px; line-height: 1; color: var(--azul-accion); }
+.guia-columnas-panel { padding: 20px 24px 24px; border-top: 1px solid var(--borde); }
+.lista-rubros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.lista-rubros li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 12px; border: 1px solid var(--borde-suave); border-radius: 6px; background: var(--fondo); font-size: 14px; }
+.lista-rubros li > span:first-child { font-weight: 600; }
+.lista-rubros code { grid-column: 1; min-width: 0; font-family: var(--mono); font-size: 11px; color: var(--texto-secundario); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lista-rubros .etiqueta { grid-column: 2; grid-row: 1 / span 2; font-size: 11px; }
+.lista-reglas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-reglas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--borde); }
+@media (max-width: 640px) {
+  .guia-columnas-boton { padding: 16px 18px; }
+  .guia-columnas-panel { padding: 16px 18px 20px; }
+}
+.prechequeo { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); }
+.prechequeo-cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.prechequeo-cabecera .titulo-tarjeta { margin: 0; }
+.prechequeo-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0; }
+.prechequeo-datos div { background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 10px 12px; }
+.prechequeo-datos dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-secundario); }
+.prechequeo-datos dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; }
+.lista-faltantes { margin: 8px 0 0; padding-left: 20px; max-height: 220px; overflow: auto; }
+.lista-faltantes li { margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .prechequeo { padding: 16px; }
 }

@@ -5,7 +5,6 @@ import Aviso from '../components/Aviso.jsx';
 import { Candado } from '../components/Iconos.jsx';
 import { api, modoSimulado } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { ACCESOS_DEMO, MOSTRAR_DEMO } from '../demo.js';
 
 export default function Ingresar() {
   const { iniciar } = useSesion();
@@ -51,9 +50,6 @@ export default function Ingresar() {
           <h2 id="titulo-ingreso">Bienvenido de nuevo</h2>
           <p className="texto-secundario">Ingresa para continuar con tus planillas.</p>
           {error && <Aviso tipo="error">{error}</Aviso>}
-          {MOSTRAR_DEMO && (
-            <div className="accesos-prueba"><span>Accesos de prueba</span><div>{ACCESOS_DEMO.map((acceso) => <button key={acceso.credenciales.usuario} type="button" disabled={cargando} onClick={() => setDatos(acceso.credenciales)}>{acceso.etiqueta.replace('Entrar como ', '').replace(/^./, (letra) => letra.toUpperCase())}</button>)}</div></div>
-          )}
           <form onSubmit={enviar} className="formulario">
             <div className="campo">
               <label htmlFor="ruc">RUC de la empresa</label>
@@ -76,7 +72,7 @@ export default function Ingresar() {
             <span>Tus planillas están vinculadas a la empresa de tu cuenta.</span>
           </div>
           {modoSimulado && (
-            <p className="texto-pequeno">Demostración con datos del navegador. Usa las cuentas de prueba; no comunica con la CSS ni representa un acceso productivo.</p>
+            <p className="texto-pequeno">Prototipo con datos simulados en el navegador. No comunica con la CSS ni representa un acceso productivo.</p>
           )}
         </section>
       </div>

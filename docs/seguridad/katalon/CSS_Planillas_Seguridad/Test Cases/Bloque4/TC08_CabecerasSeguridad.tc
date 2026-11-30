@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>La API responde con las cabeceras de seguridad de Helmet.</description>
+   <name>TC08_CabecerasSeguridad</name>
+   <tag>seguridad</tag>
+   <comment></comment>
+   <testCaseGuid>351774f3-2fe2-4565-84d8-7d33f203f2c9</testCaseGuid>
+</TestCaseEntity>

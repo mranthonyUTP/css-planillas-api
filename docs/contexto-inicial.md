@@ -1,10 +1,11 @@
-# Resumen de la sesión
+# Contexto inicial y hallazgos
 
-Fecha: 2026-11-13 · Rama: `docs/trazabilidad`
+Documento histórico del 13 de noviembre de 2026. Conserva el contexto con el que arrancó el proyecto y la
+investigación pública sobre Mi Caja Digital; el estado vigente está en `docs/trazabilidad.md`.
 
 ## 1. Onboarding del equipo nuevo
 
-Se explicó el proyecto a un equipo que lo recibe completo:
+El proyecto se entregó a un equipo que lo recibe completo:
 
 - **Problema:** Mi Caja Digital permite pagar la planilla, pero no pre-validarla. El portal y la API validan antes de enviar.
 - **Estructura:** `/web` (React + Vite), `/api` (Node + Express 5), `/docs`, `.github/workflows`, `docker-compose.yml` y `render.yaml`.

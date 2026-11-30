@@ -35,3 +35,7 @@ export function cargaDeEvento(serie, evento) {
     periodo: serie.periodo, archivo: intento.archivo, serieId: serie.id, intentoId: intento.id,
     tipo: 'Pre-validación', resultado: estadoIntento(intento) };
 }
+export function intentoConEstado(serie, intentoId) {
+  const intento = serie.intentos.find((i) => i.id === intentoId);
+  return intento ? { ...structuredClone(intento), estado: serie.estado } : null;
+}

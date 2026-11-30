@@ -1,6 +1,6 @@
 // Lector de CSV simple para el modo simulado.
 // Soporta comillas dobles, comas dentro de comillas y saltos de línea \n o \r\n.
-// La API real usará csv-parse y exceljs (ver CLAUDE.md).
+// La API real usará csv-parse y exceljs (ver docs/contexto-tecnico.md).
 
 import { normalizarEncabezado } from '../../../shared/planillas.js';
 export function leerCsv(texto) {

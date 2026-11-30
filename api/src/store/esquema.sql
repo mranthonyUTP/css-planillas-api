@@ -82,3 +82,14 @@ CREATE TABLE IF NOT EXISTS planilla_eventos (
 );
 
 CREATE INDEX IF NOT EXISTS planilla_series_empresa_fecha ON planilla_series (empresa_ruc, actualizada_en DESC);
+
+-- HU-32: la misma clave de la misma empresa devuelve el intento de carga ya guardado.
+-- La unicidad es por empresa porque la primera carga todavía no tiene serie.
+CREATE TABLE IF NOT EXISTS cargas_idempotencia (
+  empresa_ruc text        NOT NULL,
+  clave       text        NOT NULL,
+  serie_id    uuid        NOT NULL,
+  intento_id  uuid        NOT NULL,
+  creada_en   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (empresa_ruc, clave)
+);

@@ -1,8 +1,9 @@
 import { aplicarRevisionOperador, revisionDeIntento, revisionesPublicas } from '../../../shared/revision-operador.js';
 // Demostración local. Los permisos productivos y el aislamiento real se aplican en la API.
 import { leerArchivo } from '../validacion/archivo.js';
-import { validarPlanilla } from '../validacion/reglas.js';
+import { validarPlanilla, COLUMNAS_OBLIGATORIAS, NOMBRES_CAMPO } from '../validacion/reglas.js';
 import { compararIntentos } from '../../../shared/planillas.js';
+import { compararConPeriodoAnterior, serieAnteriorMasReciente } from '../../../shared/periodo-anterior.js';
 import { contrastarPlanilla } from '../../../shared/contraste.js';
 import { estadoIntento } from '../../../shared/estado.js';
 const CLAVE = 'portal-planillas-demo-v3';
@@ -45,7 +46,7 @@ export const mockApi = {
   async ingresar({ ruc, usuario, clave }) {
     const nombre = String(usuario ?? '').trim();
     const cuenta = Object.hasOwn(CUENTAS, nombre) ? CUENTAS[nombre] : null;
-    if (!cuenta || clave !== 'demo1234') throw error(401, 'Usa una cuenta de demostración y la contraseña demo1234.');
+    if (!cuenta || clave !== 'demo1234') throw error(401, 'La cuenta o la contraseña no son válidas.');
     const empresas = cuenta[1] === null ? EMPRESAS : [EMPRESAS[cuenta[1]]];
     const empresa = empresas.find((e) => e.ruc === String(ruc ?? '').trim());
     if (!empresa) throw error(403, 'Esta cuenta no está asignada a esa empresa.');
@@ -55,13 +56,18 @@ export const mockApi = {
     for (const [token, s] of Object.entries(estado.sesiones)) if (s.expira < Date.now()) delete estado.sesiones[token];
     guardar(estado); return copiar(sesion);
   },
-  async validar({ archivo, referencia, periodo, tipo, serieId }, sesion) {
+  async validar({ archivo, referencia, periodo, tipo, serieId, clave }, sesion) {
     let estado = estadoActual(); let u = identidad(estado, sesion);
     if (u.rol !== 'ELABORADOR') throw error(403, 'Solo el elaborador puede cargar un archivo.');
+    if (clave) {
+      const registro = (estado.claves ?? {})[`${u.empresa.ruc}|${clave}`];
+      const previo = registro && estado.series[registro.serieId]?.intentos.find(i => i.id === registro.intentoId);
+      if (previo) return copiar({ ...previo, estado: estadoIntento(previo) });
+    }
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo ?? '') || !['Regular', 'Complementaria', 'Corrección'].includes(tipo)) throw error(400, 'Selecciona un período y un tipo válidos.');
     if (!archivo) throw error(400, 'Selecciona el archivo de la planilla.');
-    const resultado = validarPlanilla(await leerArchivo(archivo));
-    const contraste = contrastarPlanilla(resultado, referencia ? validarPlanilla(await leerArchivo(referencia)) : undefined, referencia?.name);
+    const resultado = validarPlanilla(await leerArchivo(archivo), undefined, { periodo });
+    const contraste = contrastarPlanilla(resultado, referencia ? validarPlanilla(await leerArchivo(referencia), undefined, { periodo }) : undefined, referencia?.name);
     estado = estadoActual(); u = identidad(estado, sesion);
     const fecha = new Date().toISOString();
     let s;
@@ -75,6 +81,7 @@ export const mockApi = {
       usuario: u.usuario, validadaEn: fecha, valida: resultado.errores.length === 0 };
     s.intentos.push(copiar(intento)); s.ultimoIntentoId = intento.id; s.actualizadaEn = fecha; s.estado = estadoIntento(intento); delete s.comprobante;
     s.eventos.push({ id: crypto.randomUUID(), accion: 'carga', decision: null, motivo: '', usuario: u.usuario, rol: u.rol, intentoId: intento.id, fecha });
+    if (clave) { estado.claves ??= {}; estado.claves[`${u.empresa.ruc}|${clave}`] = { serieId: s.id, intentoId: intento.id }; }
     estado.series[s.id] = s; guardar(estado); return copiar({ ...intento, estado: estadoIntento(intento) });
   },
   async series(sesion) { const estado = estadoActual(), u = identidad(estado, sesion); return copiar(Object.values(estado.series).filter(s => puedeLeer(s,u)).map(resumen).sort((a,b) => b.actualizadaEn.localeCompare(a.actualizadaEn))); },
@@ -85,6 +92,10 @@ export const mockApi = {
     estado.series[serie.id] = serie; guardar(estado); return publico(serie);
   },
   async detalleSerie(id, sesion) { const estado = estadoActual(); return publico(buscar(estado, id, identidad(estado, sesion))); },
+  async periodoAnterior(id, sesion) {
+    const estado = estadoActual(); const s = buscar(estado, id, identidad(estado, sesion));
+    return copiar(compararConPeriodoAnterior(s, serieAnteriorMasReciente(Object.values(estado.series), s)));
+  },
   async comparar(id, anterior, actual, sesion) {
     const estado = estadoActual(); const s = buscar(estado, id, identidad(estado, sesion));
     const antes = s.intentos.find((i) => i.id === anterior); const despues = s.intentos.find((i) => i.id === actual);
@@ -98,5 +109,10 @@ export const mockApi = {
       id: e.id, fecha: e.fecha, periodo: s.periodo, archivo: s.intentos.find((i) => i.id === e.intentoId)?.archivo,
       usuario: e.usuario, tipo: 'Pre-validación', resultado: e.accion, serieId: s.id,
     }))).sort((a, b) => b.fecha.localeCompare(a.fecha)));
+  },
+  async reglas(sesion) {
+    const estado = estadoActual(); identidad(estado, sesion);
+    // La demostración local no aplica REGLAS_DESACTIVADAS; todas las reglas están activas.
+    return COLUMNAS_OBLIGATORIAS.map((id) => ({ id, campo: NOMBRES_CAMPO[id], activa: true }));
   },
 };

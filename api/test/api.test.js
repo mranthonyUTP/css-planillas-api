@@ -26,10 +26,12 @@ for (const [nombre, crearStore] of almacenes) describe(`Flujo y permisos · ${no
   };
   const get = (ruta, token) => fetch(`${base}${ruta}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   const post = (ruta, token, cuerpo = {}, clave = randomUUID()) => fetch(`${base}${ruta}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Idempotency-Key': clave }, body: JSON.stringify(cuerpo) });
-  const cargar = (token, { contenido = CSV, archivo = 'planilla.csv', serieId, periodo = '2026-11', tipo = 'Regular' } = {}) => {
+  const cargar = (token, { contenido = CSV, archivo = 'planilla.csv', serieId, periodo = '2026-11', tipo = 'Regular', clave } = {}) => {
     const datos = new FormData(); datos.append('archivo', new Blob([contenido]), archivo); datos.append('periodo', periodo); datos.append('tipo', tipo);
     if (serieId) datos.append('serieId', serieId);
-    return fetch(`${base}/planillas/validar`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: datos });
+    const cabeceras = { Authorization: `Bearer ${token}` };
+    if (clave) cabeceras['Idempotency-Key'] = clave;
+    return fetch(`${base}/planillas/validar`, { method: 'POST', headers: cabeceras, body: datos });
   };
   const nuevo = async (c) => { const r = await cargar(c.elaborador); assert.equal(r.status, 200); return r.json(); };
 
@@ -49,14 +51,36 @@ for (const [nombre, crearStore] of almacenes) describe(`Flujo y permisos · ${no
     const c = await credenciales();
     const contenido = await readFile(new URL('../../web/public/ejemplos/sipe_referencia_con_observaciones.xlsx', import.meta.url));
     const r = await cargar(c.elaborador, { contenido, archivo: 'planilla.xlsx' }); assert.equal(r.status, 200);
-    const v = await r.json(); assert.equal(v.formato, 'sipe-referencia-2019'); assert.equal(v.filas, 5);
+    const v = await r.json(); assert.equal(v.formato, 'sipe-referencia-2019'); assert.equal(v.filas, 200);
     assert.equal(v.valida, false); assert.equal(v.errores.length, 1); assert.equal(v.errores[0].fila, 4);
     assert.equal(v.errores[0].campoId, 'horas_extras'); assert.equal(v.trabajadores[2].rubros.horas_extras, 'cien');
-    assert.equal(Object.keys(v.trabajadores[2].rubros).length, 20); assert.equal(v.totalSalarios, 5680.5);
+    assert.equal(Object.keys(v.trabajadores[2].rubros).length, 20);
+    const conValor = new Set(v.trabajadores.flatMap((t) => Object.entries(t.rubros).filter(([, valor]) => valor !== '0.00' && valor !== '').map(([id]) => id)));
+    assert.equal(conValor.size, 20); assert.equal(v.totalSalarios, 293498.8);
   });
   test('el CSV de cinco columnas conserva trabajadores y total salarial', async () => {
     const v = await nuevo(await credenciales()); assert.equal(v.valida, true); assert.equal(v.formato, 'demo-5-columnas');
     assert.equal(v.trabajadores.length, 2); assert.equal(v.totalSalarios, 2230.5); assert.equal(v.numero, 1); assert.ok(v.serieId);
+  });
+  test('una clave de carga repetida devuelve el mismo intento y no duplica la serie', async () => {
+    const c = await credenciales(), clave = randomUUID();
+    const a = await (await cargar(c.elaborador, { clave })).json();
+    const b = await (await cargar(c.elaborador, { clave })).json();
+    assert.equal(b.id, a.id); assert.equal(b.serieId, a.serieId); assert.equal(b.numero, 1);
+    const lista = await (await get('/planillas', c.elaborador)).json();
+    assert.equal(lista.length, 1); assert.equal(lista[0].numeroIntentos, 1);
+  });
+  test('claves distintas crean intentos distintos y la clave no cruza empresas', async () => {
+    const c = await credenciales(), clave = randomUUID();
+    const a = await (await cargar(c.elaborador, { clave })).json();
+    const otra = await (await cargar(c.elaborador, { clave: randomUUID() })).json();
+    assert.notEqual(otra.id, a.id);
+    const ajena = await (await cargar(c.ajeno, { clave })).json();
+    assert.notEqual(ajena.id, a.id);
+    const propias = await (await get('/planillas', c.elaborador)).json();
+    assert.equal(propias.length, 2);
+    const ajenas = await (await get('/planillas', c.ajeno)).json();
+    assert.equal(ajenas.length, 1); assert.equal(ajenas[0].numeroIntentos, 1);
   });
   test('rechaza formatos y períodos inválidos y la carga por otros perfiles', async () => {
     const c = await credenciales();
@@ -88,6 +112,20 @@ for (const [nombre, crearStore] of almacenes) describe(`Flujo y permisos · ${no
     const r = await get(ruta, c.elaborador); assert.equal(r.status, 200); const dif = await r.json(); assert.equal(dif.cambios.length, 1); assert.equal(dif.cambios[0].campo, 'sueldo');
     assert.equal((await get(ruta, c.ajeno)).status, 404);
     const ajena = await nuevo(c); assert.equal((await get(`/planillas/${a.serieId}/comparar?anterior=${a.id}&actual=${ajena.id}`, c.elaborador)).status, 404);
+  });
+  test('HU-38: compara con el período anterior de la misma empresa y no cruza series', async () => {
+    const c = await credenciales();
+    const octubre = await (await cargar(c.elaborador, { periodo: '2026-10', contenido: CSV.replace('1250.00', '1200.00') })).json();
+    const noviembre = await (await cargar(c.elaborador, { periodo: '2026-11' })).json();
+    const r = await get(`/planillas/${noviembre.serieId}/periodo-anterior`, c.elaborador);
+    assert.equal(r.status, 200);
+    const comp = await r.json();
+    assert.equal(comp.disponible, true); assert.equal(comp.referencia.periodo, '2026-10'); assert.equal(comp.referencia.serieId, octubre.serieId);
+    assert.equal(comp.comparable, true); assert.deepEqual(comp.cambios.map((d) => [d.campo, d.antes, d.despues]), [['sueldo', '1200.00', '1250.00']]);
+    assert.equal((await get(`/planillas/${noviembre.serieId}/periodo-anterior`, c.ajeno)).status, 404);
+    const ajenaNov = await (await cargar(c.ajeno)).json();
+    const vacia = await (await get(`/planillas/${ajenaNov.serieId}/periodo-anterior`, c.ajeno)).json();
+    assert.equal(vacia.disponible, false); assert.match(vacia.motivo, /período anterior/);
   });
   test('no hay envío oficial ni segunda aprobación', async () => {
     const c = await credenciales(), v = await nuevo(c);

@@ -4,16 +4,19 @@ import Marco from '../components/Marco.jsx';
 import Pasos from '../components/Pasos.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Contraste from '../components/Contraste.jsx';
+import ComparacionPeriodo from '../components/ComparacionPeriodo.jsx';
 import { Alerta, Check, Descargar, Documento, Subir } from '../components/Iconos.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
 import { balboas, escaparCsv, nombrePeriodo } from '../formato.js';
 import { RUBROS, calcularCuotasPlanilla, calcularCuotasTrabajador } from '../../../shared/planillas.js';
+import { construirCsvSipe, nombreArchivoSipe } from '../exportar.js';
 
 const erroresDe = (trabajador, intento) => trabajador.errores ?? intento.errores.filter((e) => e.fila === trabajador.fila);
 const texto = (v) => v === '' || v == null ? '(vacío)' : String(v);
 const buscarTexto = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const dineroOTexto = (v) => balboas(v) === '—' ? texto(v) : balboas(v);
+const TAMANO_PAGINA = 50;
 function Flecha() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>; }
 function ErrorDetalle({ error }) { return <div className="observacion-campo"><strong>{error.campo} · Fila {error.fila}</strong><p>Valor recibido: <code>{texto(error.valor)}</code></p><p>{error.problema}</p><p>{error.solucion}</p></div>; }
 
@@ -44,6 +47,14 @@ function descargarLiquidacionCsv(intento, trabajadores) {
   const url = URL.createObjectURL(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }));
   const enlace = document.createElement('a'); enlace.href = url;
   enlace.download = `liquidacion_css_intento_${intento.numero}_${intento.archivo.replace(/\.[^.]+$/, '')}.csv`;
+  enlace.click(); setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function descargarArchivoSipe(intento, trabajadores) {
+  const contenido = construirCsvSipe(trabajadores);
+  const url = URL.createObjectURL(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }));
+  const enlace = document.createElement('a'); enlace.href = url;
+  enlace.download = nombreArchivoSipe(intento);
   enlace.click(); setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
@@ -89,6 +100,7 @@ export default function Resultado() {
   const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos');
+  const [pagina, setPagina] = useState(1);
   const [abiertos, setAbiertos] = useState(new Set());
   const [revision, setRevision] = useState(0);
   const serieCargada = useRef(null);
@@ -105,6 +117,7 @@ export default function Resultado() {
     return () => { vigente = false; };
   }, [serieId, sesion, revision]);
   useEffect(() => escucharCambiosPlanillas(() => setRevision((v) => v + 1), { locales: false }), []);
+  useEffect(() => { setPagina(1); }, [filtro, busqueda, serieId, intentoId]);
   useEffect(() => {
     const elegido = serie?.intentos.find((i) => i.id === (intentoId ?? serie.ultimoIntentoId));
     const primera = elegido?.trabajadores?.find((t) => erroresDe(t, elegido).length);
@@ -126,6 +139,9 @@ export default function Resultado() {
     return (filtro === 'todos' || (filtro === 'errores' ? tieneError : !tieneError)) && buscarTexto(`${t.nombreCompleto} ${t.documento} ${t.seguroSocial} ${t.fila}`).includes(buscarTexto(busqueda));
   });
   const alternar = (fila) => setAbiertos((antes) => { const nuevo = new Set(antes); nuevo.has(fila) ? nuevo.delete(fila) : nuevo.add(fila); return nuevo; });
+  const totalPaginas = Math.max(1, Math.ceil(visibles.length / TAMANO_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const paginaTrabajadores = visibles.slice((paginaActual - 1) * TAMANO_PAGINA, paginaActual * TAMANO_PAGINA);
   return <Marco><div className="revision-despejada">
     <nav className="migas" aria-label="Ubicación"><Link className="enlace-accion" to="/historial">Mis planillas</Link><span aria-hidden="true">/</span><span>Revisión · Intento {intento.numero}</span></nav>
     <div className="cabecera-pagina"><div><h1 className="titulo">Revisión de planilla</h1><p className="subtitulo">Consulta el formato, calcula cuotas referenciales CSS y contrasta los sueldos.</p></div><Link className="enlace-accion" to={`/historial/${serie.id}`}>Ver intentos y cambios</Link></div>
@@ -141,7 +157,7 @@ export default function Resultado() {
     <section className="tarjeta sin-relleno revision-panel" aria-labelledby="titulo-trabajadores"><div className="trabajadores-barra"><h2 id="titulo-trabajadores" className="titulo-tarjeta">Trabajadores</h2>{estructuraValida && <><div className="filtros-trabajadores" aria-label="Filtrar trabajadores por resultado">{[['todos', 'Todos', trabajadores.length], ['errores', 'Con observaciones', conError], ['correctos', 'Sin observaciones', trabajadores.length - conError]].map(([v, label, n]) => <button type="button" key={v} className={`filtro-trabajadores ${filtro === v ? 'seleccionado' : ''}`} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{label} <span>{n}</span></button>)}</div><div className="campo busqueda-trabajador"><label htmlFor="buscar-trabajador" className="sr">Buscar por nombre, documento, seguro social o fila</label><input id="buscar-trabajador" type="search" placeholder="Buscar trabajador" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></div></>}</div>
       {erroresGenerales.length > 0 && <div className="errores-generales">{erroresGenerales.map((e, i) => <Aviso tipo="error" key={i}><ErrorDetalle error={e} /></Aviso>)}</div>}
       {estructuraValida ? <div className="tabla-contenedor" role="region" aria-label="Registros de trabajadores" tabIndex={0}><table className="tabla tabla-trabajadores"><caption className="sr">Trabajadores del intento {intento.numero}. Expande una fila para consultar sus rubros, retenciones CSS y observaciones.</caption><thead><tr><th scope="col">Fila</th><th scope="col">Trabajador</th><th scope="col" className="alinear-derecha">Sueldo</th><th scope="col" className="alinear-derecha">Cuota Emp.</th><th scope="col" className="alinear-derecha">Neto est.</th><th scope="col">Resultado</th><th scope="col">Detalle</th></tr></thead><tbody>
-        {visibles.map((t) => {
+        {paginaTrabajadores.map((t) => {
           const errores = erroresDe(t, intento);
           const abierto = abiertos.has(t.fila);
           const detalleId = `rubros-${intento.id}-${t.fila}`;
@@ -150,14 +166,23 @@ export default function Resultado() {
           {abierto && <tr className="fila-detalle"><td colSpan={7}><div id={detalleId} className="trabajador-detalle"><h3 className="titulo-tarjeta">Rubros y liquidación de {t.nombreCompleto || `fila ${t.fila}`}</h3><p className="rubros-origen">Valores incluidos en el archivo y cálculo referencial de retenciones CSS.</p><p className="texto-pequeno">Documento: {t.documento || '(vacío)'} · Seguro social: {t.seguroSocial || '(vacío)'}</p>{t.adicionales && <p className="texto-pequeno">Días laborados: {texto(t.adicionales.dias_laborados)} · Código de ocupación: {texto(t.adicionales.codigo_ocupacion)}</p>}<div className="detalle-disposicion"><RubrosArchivo trabajador={t} errores={errores} /><CuotasTrabajadorDetalle trabajador={t} periodo={intento.periodo} /><div className={`observaciones-inline ${errores.length ? 'observaciones-error' : 'observaciones-correctas'}`}><h4>{errores.length ? 'Observaciones del trabajador' : 'Rubros revisados'}</h4>{errores.length ? errores.map((e, i) => <ErrorDetalle key={i} error={e} />) : <p>Sin observaciones de formato en este registro.</p>}</div></div></div></td></tr>}</Fragment>;
         })}{visibles.length === 0 && <tr><td colSpan={7} className="celda-vacia">No hay trabajadores con esos filtros.</td></tr>}
       </tbody></table></div> : <div className="celda-vacia">Sin evaluar. Revisa los encabezados del archivo antes de verificar los trabajadores.</div>}
-      <div className="tabla-pie" role="status">{estructuraValida ? `${trabajadores.length} registros · ${trabajadores.length - conError} sin observaciones · ${conError} con observaciones` : 'Sin evaluar: estructura del archivo pendiente de corrección.'}{estructuraValida && (busqueda || filtro !== 'todos') ? ` · ${visibles.length} visibles` : ''}</div>
+      <div className={`tabla-pie ${estructuraValida && totalPaginas > 1 ? 'con-paginacion' : ''}`}>
+        <span role="status">{estructuraValida ? `${trabajadores.length} registros · ${trabajadores.length - conError} sin observaciones · ${conError} con observaciones` : 'Sin evaluar: estructura del archivo pendiente de corrección.'}{estructuraValida && (busqueda || filtro !== 'todos') ? ` · ${visibles.length} visibles` : ''}</span>
+        {estructuraValida && totalPaginas > 1 && <nav className="paginacion" aria-label="Páginas de trabajadores">
+          <button type="button" className="enlace-accion" disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}>Anterior</button>
+          <span className="texto-pequeno" role="status">Página {paginaActual} de {totalPaginas}</span>
+          <button type="button" className="enlace-accion" disabled={paginaActual === totalPaginas} onClick={() => setPagina(paginaActual + 1)}>Siguiente</button>
+        </nav>}
+      </div>
     </section>
     <Contraste contraste={intento.contraste} />
+    {actual && <ComparacionPeriodo serieId={serie.id} sesion={sesion} />}
     {error && <Aviso tipo="error">{error}</Aviso>}
     <div className="acciones entre">
       <div className="acciones" style={{ marginTop: 0 }}>
         {intento.errores.length > 0 && <button type="button" className="boton boton-secundario" onClick={() => descargarReporte(intento)}><Descargar /> Observaciones CSV</button>}
         {estructuraValida && trabajadores.length > 0 && <button type="button" className="boton boton-secundario" onClick={() => descargarLiquidacionCsv(intento, trabajadores)}><Descargar /> Liquidación CSS (CSV)</button>}
+        {estructuraValida && trabajadores.length > conError && <button type="button" className="boton boton-secundario" title="Descarga los registros sin observaciones con las 25 columnas del formato SIPE." onClick={() => descargarArchivoSipe(intento, trabajadores)}><Descargar /> Archivo para SIPE (CSV)</button>}
       </div>
       <div className="acciones" style={{ marginTop: 0 }}>
         {actual && sesion.rol === 'ELABORADOR' && <Link className="boton boton-secundario" to={`/cargar?serie=${serie.id}`}><Subir size={19} />Cargar corrección</Link>}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Una contraseña incorrecta no debe emitir token.</description>
+   <name>TC02_LoginCredencialesInvalidas</name>
+   <tag>seguridad</tag>
+   <comment></comment>
+   <testCaseGuid>67a9e171-f4b7-4c2d-a197-2ea7abeee343</testCaseGuid>
+</TestCaseEntity>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Con RATE_LIMIT_MAX=5, las primeras 5 peticiones pasan y desde la sexta la API responde 429 con Retry-After.</description>
+   <name>TC10_LimiteTasa</name>
+   <tag>seguridad</tag>
+   <comment>Requiere la API recién reiniciada con RATE_LIMIT_MAX=5.</comment>
+   <testCaseGuid>0505438c-da4d-4ef5-be69-b48155de792b</testCaseGuid>
+</TestCaseEntity>

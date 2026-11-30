@@ -1,4 +1,4 @@
-# css-planillas-api: contexto del proyecto
+# Contexto técnico del proyecto
 
 Proyecto académico (UTP, Panamá). Es un portal web y una API para que los empleadores **validen su planilla de
 seguridad social antes de enviarla** a la Caja de Seguro Social (CSS). Hoy no existe una API pública de
@@ -7,15 +7,16 @@ validación previa: Mi Caja Digital permite pagar, no pre-validar.
 Esto es un **prototipo académico**, no un sistema oficial, y no usa el logo real de la CSS. El pie de página lo
 indica. La franja superior "No es un sitio oficial del Estado" se quitó a pedido del equipo para la presentación.
 
-Las pantallas de ingreso y carga tienen botones de **datos de prueba** (`web/src/demo.js`) para la presentación.
-Se ocultan con `VITE_BOTONES_DEMO=false`.
+El portal no tiene botones de datos de prueba: las credenciales están en el README y los archivos de ejemplo de
+`web/public/ejemplos/` se descargan desde la pantalla de carga y se suben a mano.
 
 ## Estructura del repositorio
 
 ```
 /web    Frontend: React + Vite + React Router (JavaScript, sin TypeScript)
 /api    Backend: Node.js + Express 5. Contrato en api/openapi.yaml (HU-04)
-/docs   errores-frecuentes.md (HU-01), modelo-amenazas.md (HU-03) y trazabilidad.md (HU -> sprint -> código -> pruebas)
+/docs   trazabilidad.md (HU -> sprint -> código -> pruebas), errores-frecuentes.md (HU-01), modelo-amenazas.md
+        (HU-03), backlog de los Sprints 9 y 10, y las carpetas evidencias/, seguridad/ y tutorial/. Índice en docs/README.md
 /.github/workflows  ci.yml (HU-02, SonarQube) y deploy-staging.yml (HU-10, Render + pruebas de humo)
 docker-compose.yml  PostgreSQL + API para desarrollo local
 render.yaml         Infraestructura de staging (Render Blueprint)
@@ -68,34 +69,14 @@ Complementarias: GitHub Actions (CI/CD), Express, Ajv (JSON Schema), exceljs, cs
 Keycloak (OAuth2), Pino (logs), `node --test` (pruebas unitarias, en lugar de Jest), Docker, Render o Railway
 (staging). **No usar Jest ni Supertest**: Katalon cubre las pruebas de API y `node --test` las unitarias.
 
-## Historias de usuario (79 pts)
+## Historias de usuario (137 pts, Sprints 0 a 10)
 
-El MVP abarca los Sprints 0 a 2. El Sprint 3 es backlog.
+El proyecto cubrió los Sprints 0 a 10 con 137 puntos. El histórico por historia (HU → sprint → código →
+pruebas) está en `docs/trazabilidad.md`; el detalle del último sprint, en `docs/sprint10-backlog.md`.
 
-| Sprint | ID | Tarea | Pts |
-|---|---|---|---|
-| 0 | HU-01 | Documentar los errores más frecuentes en las planillas | 3 |
-| 0 | HU-02 | Configurar el pipeline de CI en el repositorio | 5 |
-| 0 | HU-03 | Elaborar el modelo de amenazas según OWASP API Top 10 | 3 |
-| 0 | HU-04 | Redactar la especificación OpenAPI de la planilla | 5 |
-| 1 | HU-05 | Implementar el endpoint de pre-validación (dry-run) | 8 |
-| 1 | HU-06 | Generar el reporte de errores por fila, campo y motivo | 5 |
-| 1 | HU-07 | Implementar la autenticación OAuth2 por empresa | 8 |
-| 1 | HU-09 | Crear las pruebas unitarias de las reglas de validación | 5 |
-| 1 | HU-10 | Automatizar el despliegue a staging | 5 |
-| 2 | HU-08 | Implementar la clave de idempotencia en los envíos | 5 |
-| 2 | HU-11 | Registrar un log de auditoría por cada carga | 3 |
-| 2 | HU-12 | Implementar el endpoint de envío oficial | 8 |
-| 3 | HU-13 | Configurar el rate limiting por empresa | 3 |
-| 3 | HU-14 | Implementar feature flags para las reglas de validación | 5 |
-| 3 | HU-15 | Integrar OWASP ZAP en el pipeline contra staging | 3 |
-| 3 | HU-17 | Configurar el monitoreo y las alertas de la API | 5 |
-
-Dependencias: HU-12 necesita HU-05, HU-06, HU-08 y HU-11. HU-09 usa las reglas de HU-01. HU-15 usa el OpenAPI de
-HU-04 y el staging de HU-10.
-
-El Sprint 7 (HU-18 a HU-22, 21 puntos) y el Sprint 8 (HU-13, HU-23 a HU-28, 17 puntos) están implementados; el
-detalle por historia está en `docs/trazabilidad.md`. HU-15 sigue en backlog.
+Estado al cierre: Sprints 0 a 10 implementados. HU-15 (ZAP) se planificó en el Sprint 3 y se ejecutó en el
+Sprint 9. Las reglas de validación siguen siendo de ejemplo y deben confirmarse contra la normativa vigente de
+la CSS (HU-01).
 
 ## Contrato de API (implementado; detalle en api/openapi.yaml)
 
@@ -117,7 +98,7 @@ El cliente está en `web/src/api/`. Con `VITE_API_URL` vacío usa el mock (`mock
 Columnas obligatorias: `cedula`, `nombre`, `salario`, `dias_laborados`, `codigo_ocupacion`.
 - Cédula con formato panameño (ej. `8-123-456`, `PE-12-345`, `E-8-12345`).
 - Salario obligatorio, numérico y mayor que 0, sin símbolo de moneda.
-- Días laborados entero entre 0 y 31.
+- Días laborados entero entre 0 y los días del período (28, 29, 30 o 31).
 - Código de ocupación dentro del catálogo (el mock usa un catálogo de ejemplo).
 
 Estas reglas son de ejemplo y deben confirmarse contra la normativa vigente de la CSS en HU-01.

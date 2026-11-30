@@ -7,31 +7,31 @@ import { useSesion } from '../state/Sesion.jsx';
 import { balboas, fechaHora, nombrePeriodo, nombreEstado, claseEstado } from '../formato.js';
 
 const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const REVISION_INTERNA = {
+  PENDIENTE: { texto: 'Pendiente del operador', clase: 'revision-pendiente' },
+  AUTORIZADA: { texto: 'Autorizada internamente', clase: 'revision-autorizada' },
+  DEVUELTA: { texto: 'Devuelta para corregir', clase: 'revision-devuelta' },
+};
 
 function Intentos({ serie, sesion }) {
   const [detalle, setDetalle] = useState(null);
   const [error, setError] = useState('');
-  const [abierto, setAbierto] = useState(false);
   useEffect(() => {
-    if (!abierto) return;
     let vigente = true;
     setDetalle(null); setError('');
     api.detalleSerie(serie.id, sesion).then((datos) => { if (vigente) setDetalle(datos); })
       .catch((err) => { if (vigente) setError(err.message); });
     return () => { vigente = false; };
-  }, [abierto, serie.id, serie.actualizadaEn, sesion]);
+  }, [serie.id, serie.actualizadaEn, sesion]);
   const ordenados = [...(detalle?.intentos ?? [])].sort((a, b) => b.numero - a.numero);
-  return <details className="historial-intentos" onToggle={(e) => setAbierto(e.currentTarget.open)}>
-    <summary className="enlace-accion">Ver intentos ({serie.numeroIntentos})</summary>
-    {abierto && <div className="pila">
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {!detalle && !error && <p role="status">Cargando intentos…</p>}
-      {detalle && <>
-        <div className="cabecera-pagina"><h3 className="titulo-tarjeta">Intentos de {nombrePeriodo(serie.periodo)}</h3>{ordenados.length > 1 && <Link className="enlace-accion" to={`/historial/${encodeURIComponent(serie.id)}`}>Comparar intentos</Link>}</div>
-        <ol className="intentos-lista" aria-label="Intentos relacionados">{ordenados.map((i) => <li key={i.id} className="intento-resumen"><div className="intento-indice"><strong>Intento {i.numero}</strong>{i.id === detalle.ultimoIntentoId && <span className="etiqueta etiqueta-info">Actual</span>}</div><div className="intento-datos"><p className="intento-archivo">{i.archivo}</p><p className="texto-pequeno">{i.usuario} · {fechaHora(i.validadaEn)}</p><span className={`intento-resultado ${i.estructuraValida === false || !i.valida ? 'valor-observado' : ''}`}>{i.estructuraValida === false ? 'Sin evaluar' : i.valida ? 'Sin observaciones de formato' : `${i.errores?.length ?? 0} ${i.errores?.length === 1 ? 'observación' : 'observaciones'}`}</span></div><Link className="enlace-accion" to={`/revision/${encodeURIComponent(serie.id)}?intento=${encodeURIComponent(i.id)}`}>Ver revisión</Link></li>)}</ol>
-      </>}
-    </div>}
-  </details>;
+  return <div className="pila intentos-panel">
+    {error && <Aviso tipo="error">{error}</Aviso>}
+    {!detalle && !error && <p role="status">Cargando intentos…</p>}
+    {detalle && <>
+      <div className="cabecera-pagina"><h3 className="titulo-tarjeta">Intentos de {nombrePeriodo(serie.periodo)}</h3>{ordenados.length > 1 && <Link className="enlace-accion" to={`/historial/${encodeURIComponent(serie.id)}`}>Comparar intentos</Link>}</div>
+      <ol className="intentos-lista" aria-label="Intentos relacionados">{ordenados.map((i) => <li key={i.id} className="intento-resumen"><div className="intento-indice"><strong>Intento {i.numero}</strong>{i.id === detalle.ultimoIntentoId && <span className="etiqueta etiqueta-info">Actual</span>}</div><div className="intento-datos"><p className="intento-archivo">{i.archivo}</p><p className="texto-pequeno">{i.usuario} · {fechaHora(i.validadaEn)}</p><span className={`intento-resultado ${i.estructuraValida === false || !i.valida ? 'valor-observado' : ''}`}>{i.estructuraValida === false ? 'Sin evaluar' : i.valida ? 'Sin observaciones de formato' : `${i.errores?.length ?? 0} ${i.errores?.length === 1 ? 'observación' : 'observaciones'}`}</span></div><Link className="enlace-accion" to={`/revision/${encodeURIComponent(serie.id)}?intento=${encodeURIComponent(i.id)}`}>Ver revisión</Link></li>)}</ol>
+    </>}
+  </div>;
 }
 
 export default function Historial() {
@@ -43,7 +43,10 @@ export default function Historial() {
   const [tipo, setTipo] = useState('');
   const [estado, setEstado] = useState('');
   const [buscar, setBuscar] = useState('');
+  const [abiertos, setAbiertos] = useState(() => new Set());
+  const [mostradas, setMostradas] = useState(20);
   const titulo = 'Mis planillas';
+  const alternarIntentos = (id) => setAbiertos((antes) => { const nuevo = new Set(antes); nuevo.has(id) ? nuevo.delete(id) : nuevo.add(id); return nuevo; });
 
   useEffect(() => {
     let vigente = true;
@@ -55,10 +58,12 @@ export default function Historial() {
   }, [sesion, recarga]);
   useEffect(() => escucharCambiosPlanillas(() => setRecarga((n) => n + 1)), []);
   useEffect(() => { setPeriodo(''); setTipo(''); setEstado(''); setBuscar(''); }, [empresaActiva?.ruc]);
+  useEffect(() => { setMostradas(20); }, [periodo, tipo, estado, buscar, empresaActiva?.ruc, recarga]);
 
   const deEmpresa = useMemo(() => (series ?? []).filter((s) => s.empresaRuc === empresaActiva?.ruc), [series, empresaActiva?.ruc]);
   const periodos = useMemo(() => [...new Set(deEmpresa.map((s) => s.periodo))].sort().reverse(), [deEmpresa]);
   const visibles = deEmpresa.filter((s) => (!periodo || s.periodo === periodo) && (!tipo || s.tipo === tipo) && (!estado || s.estado === estado) && normalizar(`${s.ultimoIntentoResumen?.archivo ?? ''} ${s.id}`).includes(normalizar(buscar)));
+  const mostradasVisibles = visibles.slice(0, mostradas);
 
   return <Marco>
     <div className="cabecera-pagina"><div><h1 className="titulo">{titulo}</h1><p className="subtitulo">Consulta el formato, los contrastes y los intentos de tus planillas.</p></div><div className="acciones-cabecera"><button type="button" className="boton boton-secundario" onClick={() => setRecarga((n) => n + 1)}>Actualizar historial</button>{sesion.rol === 'ELABORADOR' && <Link className="boton boton-primario" to="/cargar">Revisar nuevo archivo</Link>}</div></div>
@@ -75,15 +80,20 @@ export default function Historial() {
         {series === null && !error && <tr><td colSpan={6} className="celda-vacia">Cargando historial…</td></tr>}
         {series === null && error && <tr><td colSpan={6} className="celda-vacia">No se pudo cargar el historial.</td></tr>}
         {series !== null && visibles.length === 0 && <tr><td colSpan={6} className="celda-vacia">{deEmpresa.length ? 'No hay registros con esos filtros.' : 'Todavía no hay planillas para esta empresa.'}</td></tr>}
-        {visibles.map((s) => {
+        {mostradasVisibles.map((s) => {
           const i = s.ultimoIntentoResumen;
           const etiqueta = nombreEstado(s.estado);
+          const revision = REVISION_INTERNA[s.revisionInterna?.estado];
+          const abierto = abiertos.has(s.id);
           return <Fragment key={s.id}><tr><th scope="row">{nombrePeriodo(s.periodo)}<div className="trabajador-identidad">{s.tipo}</div></th>
             <td className="mono">{i?.filas ?? '—'}</td><td className="mono sin-salto">{i?.estructuraValida === false ? '—' : balboas(i?.totalSalarios)}{i?.totalSalariosParcial && <div className="texto-pequeno">Suma parcial · {i.salariosValidos ?? 0} sueldos legibles</div>}</td>
-            <td><span className={`etiqueta ${claseEstado(s.estado)}`}>{etiqueta}</span>{s.revisionInterna?.estado && s.revisionInterna.estado !== 'SIN_ENVIAR' && <p className="texto-pequeno">{({ PENDIENTE: 'Pendiente del operador', AUTORIZADA: 'Autorizada internamente', DEVUELTA: 'Devuelta para corregir' })[s.revisionInterna.estado]}</p>}</td><td>{fechaHora(s.actualizadaEn)}</td><td><Link className="boton boton-secundario" to={`/revision/${encodeURIComponent(s.id)}`}>Ver planilla</Link></td></tr><tr><td colSpan={6}><Intentos serie={s} sesion={sesion} /></td></tr></Fragment>;
+            <td><span className={`etiqueta ${claseEstado(s.estado)}`}>{etiqueta}</span>{revision && <span className={`etiqueta-revision ${revision.clase}`}>{revision.texto}</span>}</td><td>{fechaHora(s.actualizadaEn)}</td><td className="celda-acciones-planilla"><Link className="boton boton-secundario" to={`/revision/${encodeURIComponent(s.id)}`}>Ver planilla</Link><button type="button" className="enlace-accion" aria-expanded={abierto} aria-controls={`intentos-${s.id}`} onClick={() => alternarIntentos(s.id)}>{abierto ? 'Ocultar intentos' : 'Ver intentos'} ({s.numeroIntentos})</button></td></tr>{abierto && <tr className="fila-intentos" id={`intentos-${s.id}`}><td colSpan={6}><Intentos serie={s} sesion={sesion} /></td></tr>}</Fragment>;
         })}
       </tbody></table></div>
-      {series !== null && <div className="tabla-pie">Mostrando {visibles.length} de {deEmpresa.length} planillas de esta empresa.</div>}
+      {series !== null && <div className={`tabla-pie ${visibles.length > mostradas ? 'con-paginacion' : ''}`}>
+        <span role="status">Mostrando {mostradasVisibles.length} de {visibles.length} planillas de esta empresa{visibles.length !== deEmpresa.length ? ` (${deEmpresa.length} en total)` : ''}.</span>
+        {visibles.length > mostradas && <button type="button" className="enlace-accion" onClick={() => setMostradas((n) => n + 20)}>Ver más planillas</button>}
+      </div>}
     </section>
   </Marco>;
 }

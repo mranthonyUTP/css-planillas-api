@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Las rutas protegidas rechazan solicitudes sin token y con un token manipulado.</description>
+   <name>TC04_TokenAusenteOManipulado</name>
+   <tag>seguridad</tag>
+   <comment></comment>
+   <testCaseGuid>b4254a03-b5a8-4d4b-87f6-7f490f47cc8c</testCaseGuid>
+</TestCaseEntity>

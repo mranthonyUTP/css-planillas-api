@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 const ORIGEN = import.meta.env.VITE_API_URL || 'demo';
 const CLAVE = `portal-planillas-sesion-v3:${ORIGEN}`;
 const Contexto = createContext(null);
@@ -22,11 +22,18 @@ export function SesionProvider({ children }) {
   }, [actualizar]);
   const empresas = estado.sesion?.empresas ?? (estado.sesion?.empresa ? [estado.sesion.empresa] : []);
   const empresaActiva = empresas.find((e) => e.ruc === estado.empresaActivaRuc) ?? empresas.find((e) => e.ruc === estado.sesion?.empresa?.ruc) ?? empresas[0] ?? null;
+  const referencias = useRef(new Map());
+  const guardarReferencia = useCallback((serieId, archivo) => {
+    if (!serieId) return;
+    if (archivo) referencias.current.set(serieId, archivo); else referencias.current.delete(serieId);
+  }, []);
+  const obtenerReferencia = useCallback((serieId) => (serieId ? referencias.current.get(serieId) ?? null : null), []);
   const valor = useMemo(() => ({ sesion: estado.sesion ?? null, empresaActiva, validacion: estado.validacion ?? null, envio: estado.envio ?? null,
     seleccionarEmpresa: (ruc) => { if (empresas.some((e) => e.ruc === ruc)) actualizar({ empresaActivaRuc: ruc }); },
-    iniciar: (sesion) => actualizar({ sesion, empresaActivaRuc: sesion.empresa.ruc, validacion: null, envio: null }),
-    cerrar: () => actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null }),
-    guardarValidacion: (validacion) => actualizar({ validacion, envio: null }), guardarEnvio: (envio) => actualizar({ envio }) }), [estado, actualizar, empresaActiva]);
+    iniciar: (sesion) => { referencias.current.clear(); actualizar({ sesion, empresaActivaRuc: sesion.empresa.ruc, validacion: null, envio: null }); },
+    cerrar: () => { referencias.current.clear(); actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null }); },
+    guardarReferencia, obtenerReferencia,
+    guardarValidacion: (validacion) => actualizar({ validacion, envio: null }), guardarEnvio: (envio) => actualizar({ envio }) }), [estado, actualizar, empresaActiva, guardarReferencia, obtenerReferencia]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 export const useSesion = () => useContext(Contexto);

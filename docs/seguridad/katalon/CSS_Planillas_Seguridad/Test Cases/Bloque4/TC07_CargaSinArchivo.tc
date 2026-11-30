@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>La carga sin archivo se rechaza con un error de validación claro.</description>
+   <name>TC07_CargaSinArchivo</name>
+   <tag>seguridad</tag>
+   <comment></comment>
+   <testCaseGuid>ea6a0a5f-4d33-439a-8152-2f3d317fb873</testCaseGuid>
+</TestCaseEntity>

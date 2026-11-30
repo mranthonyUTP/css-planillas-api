@@ -191,11 +191,25 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ResumenSerie'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /planillas/validar:
     post:
       operationId: validar
       description: Solo ELABORADOR. Un serieId explícito crea una corrección de esa
         serie, conservando empresa, período y tipo originales y los intentos anteriores.
+        Con Idempotency-Key, un reintento devuelve el intento ya guardado.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Clave única por empresa. Un reintento con la misma clave devuelve
+          el intento ya guardado sin volver a procesar el archivo.
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
       security:
       - bearerAuth: []
       responses:
@@ -375,6 +389,41 @@ paths:
         schema:
           type: string
           format: uuid
+  /planillas/{id}/periodo-anterior:
+    parameters:
+    - *id001
+    get:
+      operationId: compararPeriodoAnterior
+      description: Compara el último intento con el último intento de la planilla del
+        período inmediatamente anterior de la misma empresa y tipo. Si no hay período
+        anterior, devuelve disponible en false y no declara coincidencias.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Comparación disponible o motivo de la ausencia de período anterior.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparacionPeriodo'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permiso insuficiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cargas:
     get:
       operationId: listarCargas
@@ -785,3 +834,33 @@ components:
           type: array
           items:
             type: object
+    ComparacionPeriodo:
+      allOf:
+      - $ref: '#/components/schemas/Comparacion'
+      - type: object
+        properties:
+          disponible:
+            type: boolean
+          motivo:
+            type: string
+          empresaRuc:
+            type: string
+          periodoActual:
+            type: string
+          tipo:
+            type: string
+          referencia:
+            type: object
+            properties:
+              serieId: { type: string, format: uuid }
+              intentoId: { type: string, format: uuid }
+              periodo: { type: string }
+              tipo: { type: string }
+              archivo: { type: string }
+              validadaEn: { type: string, format: date-time }
+          comprobado:
+            type: array
+            items: { type: string }
+          noVerificado:
+            type: array
+            items: { type: string }

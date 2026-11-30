@@ -44,6 +44,10 @@ export function normalizarEncabezado(valor) {
 export function esFormatoSipe(encabezados = []) {
   return encabezados.some((h) => ['tipo_documento', 'numero_documento', 'sueldo'].includes(normalizarEncabezado(h)));
 }
+export function diasDelPeriodo(periodo) {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(periodo ?? '').trim());
+  return m ? new Date(Number(m[1]), Number(m[2]), 0).getDate() : 31;
+}
 export function centimos(valor) {
   const texto = String(valor ?? '').trim();
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(texto)) return null;

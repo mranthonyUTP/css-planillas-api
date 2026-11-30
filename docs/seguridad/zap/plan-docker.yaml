@@ -1,0 +1,46 @@
+env:
+  contexts:
+    - name: api-planillas
+      urls:
+        - http://host.docker.internal:3000
+      includePaths:
+        - http://host.docker.internal:3000.*
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 20
+      scanOnlyInScope: true
+
+  - type: openapi
+    parameters:
+      apiFile: /zap/wrk/api/openapi.yaml
+      targetUrl: http://host.docker.internal:3000
+      context: api-planillas
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: api-planillas
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 15
+      threadPerHost: 5
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/docs/evidencias/zap
+      reportFile: bloque4-informe
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/docs/evidencias/zap
+      reportFile: bloque4-informe

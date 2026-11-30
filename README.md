@@ -25,14 +25,15 @@ Contraseña de todas las cuentas: `demo1234`.
 | Usuario | Rol | Empresas |
 |---|---|---|
 | ana.contabilidad (alias elaborador) | Empleador | 155123456-2-2020 |
+| operador | Operador de revisión | 155123456-2-2020 |
 | empresa.dos | Empleador | 155987654-1-2021 |
 
-Para el recorrido principal utiliza el RUC `155123456-2-2020`. Los botones de demostración del ingreso rellenan los datos de cada empresa. Usa el mismo navegador y dirección para recorrerlos: la demostración conserva datos en el almacenamiento local del dispositivo, no los comparte entre computadoras ni aplica seguridad productiva.
+Para el recorrido principal utiliza el RUC `155123456-2-2020` con cualquiera de sus dos usuarios. Escribe las credenciales a mano en el ingreso; la pantalla no las muestra. Usa el mismo navegador y dirección para recorrer los perfiles: la demostración conserva datos en el almacenamiento local del dispositivo, no los comparte entre computadoras ni aplica seguridad productiva. El intento se guarda al elegir «Revisar planilla»; el archivo original no se conserva.
 
 ## Recorrido
 
-1. El empleador carga el ejemplo con errores y revisa la observación de Horas extras en Ana Ríos.
-2. Desde esa revisión elige Cargar archivo corregido y utiliza el ejemplo corregido. Es un nuevo intento de la misma planilla.
+1. El empleador descarga desde la pantalla de carga el ejemplo con observaciones, lo sube con el selector y revisa la observación de Horas extras en Ana Ríos.
+2. Desde esa revisión elige Cargar archivo corregido, descarga el ejemplo corregido y lo sube. Es un nuevo intento de la misma planilla.
 3. Desde el historial consulta los intentos y compara los campos, altas y bajas. Los trabajadores se relacionan por identidad, no por fila o nombre.
 4. Adjunta opcionalmente una nómina de referencia del mismo período. Se comparan presencia y sueldo por documento, sin verificar su exactitud real.
 5. Revisa las diferencias y corrige en el origen. Las identidades ambiguas impiden contrastar; una diferencia no se considera automáticamente un error.
@@ -44,7 +45,9 @@ Los resultados automáticos distinguen observaciones de formato, contraste no di
 ## Archivos
 
 - La plantilla de 25 columnas sigue la referencia del manual aportado de 2019: cinco campos de identificación y veinte rubros. No acredita compatibilidad vigente con SIPE en 2026.
+- Los ejemplos de 25 columnas son sintéticos, con 200 empleados y los 20 rubros usados al menos una vez. Se regeneran con `api/scripts/generar-ejemplos.js`.
 - El formato anterior de cinco columnas sigue disponible: cedula, nombre, salario, dias_laborados y codigo_ocupacion. Sus reglas y catálogo son de ejemplo. Los días y ocupación se conservan y se comparan.
+- La plantilla vacía y los ejemplos viven en `web/public/ejemplos/` y se descargan desde la pantalla de carga. Se suben con el selector de archivo, como cualquier planilla; no hay botones que los carguen automáticamente.
 - Se lee la primera hoja del libro. Límite técnico: 5 MB y 10 000 registros; no es un límite atribuido a la CSS.
 - Los identificadores y valores recibidos se conservan como texto, distinguiendo vacío, cero e inválido. La suma de sueldos indica si es parcial y no representa cuotas ni costo patronal.
 
@@ -79,4 +82,4 @@ En producción la API exige configurar OIDC con emisor, audiencia, roles y empre
 
 Desde `api`: `npm.cmd test`. Desde `web`: `npm.cmd test` y `npm.cmd run build`. La variable `TEST_DATABASE_URL` permite ejecutar también las pruebas de almacenamiento PostgreSQL y concurrencia. El módulo compartido contiene las verificaciones del formato de referencia y la comparación.
 
-`docs/` conserva contexto de investigación que puede describir el alcance anterior. El contrato de las rutas actuales está en `api/openapi.yaml`.
+La documentación está indexada en `docs/README.md`: contexto técnico, trazabilidad, backlogs de los Sprints 9 y 10, integración, seguridad y evidencias. `docs/` conserva contexto de investigación que puede describir el alcance anterior. El contrato de las rutas actuales está en `api/openapi.yaml` y el flujo de integración con cliente de ejemplo en `docs/integracion.md` (`npm run ejemplo:integrar`).

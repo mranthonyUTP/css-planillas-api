@@ -42,20 +42,22 @@ async function pedir(ruta, { metodo = 'GET', token, cuerpo, cabeceras = {} } = {
 }
 const apiReal = {
   ingresar: (credenciales) => pedir('/auth/login', { metodo: 'POST', cuerpo: credenciales }),
-  validar({ archivo, referencia, periodo, tipo, serieId }, { token }) {
+  validar({ archivo, referencia, periodo, tipo, serieId, clave }, { token }) {
     const form = new FormData();
     form.append('archivo', archivo); form.append('periodo', periodo); form.append('tipo', tipo);
     if (referencia) form.append('referencia', referencia);
     if (serieId) form.append('serieId', serieId);
-    return pedir('/planillas/validar', { metodo: 'POST', token, cuerpo: form });
+    return pedir('/planillas/validar', { metodo: 'POST', token, cuerpo: form, cabeceras: clave ? { 'Idempotency-Key': clave } : {} });
   },
   series: ({ token }) => pedir('/planillas', { token }),
   detalleSerie: (id, { token }) => pedir(`/planillas/${encodeURIComponent(id)}`, { token }),
+  periodoAnterior: (id, { token }) => pedir(`/planillas/${encodeURIComponent(id)}/periodo-anterior`, { token }),
   comparar: (id, antes, despues, { token }) => pedir(`/planillas/${encodeURIComponent(id)}/comparar?${new URLSearchParams({ anterior: antes, actual: despues })}`, { token }),
   revisionInterna({ serieId, intentoId, decision, motivo = '', idempotencyKey }, { token }) {
     return pedir(`/planillas/${encodeURIComponent(serieId)}/${decision === 'enviar' ? 'enviar-operador' : 'decision-operador'}`, { metodo: 'POST', token, cuerpo: { intentoId, decision, motivo }, cabeceras: { 'Idempotency-Key': idempotencyKey } });
   },
   cargas: ({ token }) => pedir('/cargas', { token }),
+  reglas: ({ token }) => pedir('/reglas', { token }),
 };
 const cliente = modoSimulado ? mockApi : apiReal;
 export const api = {

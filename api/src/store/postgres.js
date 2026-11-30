@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { aplicarRevisionOperador } from '../../../shared/revision-operador.js';
 import { conflicto, noEncontrado } from '../errores.js';
-import { crearSerie, agregarIntento, resumirSerie, cargaDeEvento } from './dominio.js';
+import { crearSerie, agregarIntento, resumirSerie, cargaDeEvento, intentoConEstado } from './dominio.js';
 
 const DETALLE = `s.snapshot || jsonb_build_object(
   'intentos', COALESCE((SELECT jsonb_agg(i.snapshot ORDER BY i.numero)
@@ -92,18 +92,50 @@ export async function crearStorePostgres(url) {
     return rows.map((fila) => fila.detalle);
   }
 
+  const buscarClave = (ejecutor, empresaRuc, clave) => ejecutor.query(
+    'SELECT serie_id, intento_id FROM cargas_idempotencia WHERE empresa_ruc = $1 AND clave = $2', [empresaRuc, clave],
+  );
+
   return {
     tipo: 'postgres',
-    async guardarIntento({ serieId, intento }) {
+    async buscarIntentoPorClave({ empresaRuc, clave }) {
+      const { rows } = await buscarClave(pool, empresaRuc, clave);
+      if (!rows[0]) return null;
+      const serie = await obtenerPlanilla(rows[0].serie_id, [empresaRuc]);
+      return serie ? intentoConEstado(serie, rows[0].intento_id) : null;
+    },
+    async guardarIntento({ serieId, intento, clave }) {
       return transaccion(async (cliente) => {
+        if (clave) {
+          // HU-32: el bloqueo por empresa y clave evita que dos reintentos simultáneos creen dos series.
+          await cliente.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`carga:${intento.empresaRuc}:${clave}`]);
+          const { rows } = await buscarClave(cliente, intento.empresaRuc, clave);
+          if (rows[0]) {
+            const serie = await obtenerPlanilla(rows[0].serie_id, [intento.empresaRuc], cliente);
+            const previo = serie && intentoConEstado(serie, rows[0].intento_id);
+            if (previo) return previo;
+          }
+        }
         const original = serieId ? await bloquearSerie(cliente, serieId, [intento.empresaRuc]) : null;
         const serie = agregarIntento(original ?? crearSerie(intento), intento);
         await persistir(cliente, serie, original);
+        if (clave) await cliente.query(
+          'INSERT INTO cargas_idempotencia (empresa_ruc, clave, serie_id, intento_id) VALUES ($1, $2, $3, $4)',
+          [serie.empresaRuc, clave, serie.id, serie.intentos.at(-1).id],
+        );
         return { ...structuredClone(serie.intentos.at(-1)), estado: serie.estado };
       });
     },
     async listarPlanillas(rucs) { return (await seriesPermitidas(rucs)).map(resumirSerie); },
     obtenerPlanilla,
+    async obtenerSerieAnterior({ id, empresaRuc, tipo, periodo }) {
+      const { rows } = await pool.query(
+        `SELECT ${DETALLE} FROM planilla_series s
+         WHERE s.empresa_ruc = $1 AND s.id <> $2 AND s.snapshot->>'tipo' = $3 AND s.snapshot->>'periodo' < $4
+         ORDER BY s.snapshot->>'periodo' DESC, s.actualizada_en DESC, s.id LIMIT 1`, [empresaRuc, id, tipo, periodo],
+      );
+      return rows[0]?.detalle ?? null;
+    },
     async revisarOperador(entrada) {
       return transaccion(async cliente => { const original = await bloquearSerie(cliente, entrada.idSerie, entrada.rucs); const serie = aplicarRevisionOperador(original, entrada); if (serie.eventos.length !== original.eventos.length) await persistir(cliente, serie, original); return serie; });
     },

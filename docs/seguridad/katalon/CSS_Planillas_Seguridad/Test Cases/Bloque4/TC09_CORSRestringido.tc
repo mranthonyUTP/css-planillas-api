@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>CORS solo autoriza el origen del portal y no refleja orígenes desconocidos.</description>
+   <name>TC09_CORSRestringido</name>
+   <tag>seguridad</tag>
+   <comment></comment>
+   <testCaseGuid>0edaa92b-4ae8-4651-bc2c-ffda80388507</testCaseGuid>
+</TestCaseEntity>

@@ -13,6 +13,7 @@ import { reglasActivas } from './validacion/flags.js';
 import { crearMetricas } from './metricas.js';
 import { resumirSerie } from './store/dominio.js';
 import { compararIntentos } from '../../shared/planillas.js';
+import { compararConPeriodoAnterior } from '../../shared/periodo-anterior.js';
 import { contrastarPlanilla } from '../../shared/contraste.js';
 import { revisionesPublicas } from '../../shared/revision-operador.js';
 
@@ -73,19 +74,26 @@ export function crearApp({ store, logger, reglasDesactivadas = config.reglasDesa
   app.get('/reglas', requiereAuth, limitarTasa, (_req, res) => res.json(Object.entries(NOMBRES_CAMPO).map(([id, campo]) => ({ id, campo, activa: activas.has(id) }))));
   app.post('/planillas/validar', requiereAuth, limitarTasa, requiereRol('ELABORADOR'), subida.fields([{ name: 'archivo', maxCount: 1 }, { name: 'referencia', maxCount: 1 }]), async (req, res) => {
     const { periodo, tipo, serieId } = req.body ?? {};
+    // HU-32: un reintento con la misma clave devuelve el intento ya guardado, sin volver a procesar el archivo.
+    const clave = (req.get('idempotency-key') ?? '').trim() || null;
+    if (clave && !/^[A-Za-z0-9_-]{8,128}$/.test(clave)) throw solicitudInvalida('La clave de idempotencia no es válida.');
+    if (clave) {
+      const previo = await store.buscarIntentoPorClave({ empresaRuc: req.usuario.ruc, clave });
+      if (previo) return res.json(previo);
+    }
     const principal = req.files?.archivo?.[0], referencia = req.files?.referencia?.[0];
     if (!principal) throw solicitudInvalida('Adjunta el archivo de la planilla en el campo "archivo".');
     if (!PERIODO.test(periodo ?? '')) throw solicitudInvalida('El período debe tener el formato AAAA-MM.');
     if (!TIPOS.has(tipo)) throw solicitudInvalida('El tipo debe ser Regular, Complementaria o Corrección.');
     if (serieId) exigirUuid(serieId, 'La serie de la corrección no es válida.');
     const archivo = principal.originalname.slice(0, 200);
-    const resultado = validarPlanilla(await leerPlanilla(archivo, principal.buffer), activas);
-    const contraste = contrastarPlanilla(resultado, referencia ? validarPlanilla(await leerPlanilla(referencia.originalname, referencia.buffer), activas) : undefined, referencia?.originalname.slice(0, 200));
+    const resultado = validarPlanilla(await leerPlanilla(archivo, principal.buffer), activas, { periodo });
+    const contraste = contrastarPlanilla(resultado, referencia ? validarPlanilla(await leerPlanilla(referencia.originalname, referencia.buffer), activas, { periodo }) : undefined, referencia?.originalname.slice(0, 200));
     const intento = { ...resultado, contraste, id: randomUUID(), empresaRuc: req.usuario.ruc, empresaNombre: req.usuario.empresa,
       usuario: req.usuario.usuario, archivo, periodo, tipo, totalSalarios: Math.round(resultado.totalSalarios * 100) / 100,
       valida: resultado.errores.length === 0, validadaEn: new Date().toISOString(),
       formato: resultado.formato ?? 'demo-5-columnas', trabajadores: resultado.trabajadores ?? [] };
-    res.json(await store.guardarIntento({ serieId: serieId || undefined, intento }));
+    res.json(await store.guardarIntento({ serieId: serieId || undefined, intento, clave: clave ?? undefined }));
   });
   app.get('/planillas', requiereAuth, limitarTasa, async (req, res) => res.json(await store.listarPlanillas(rucsPermitidos(req.usuario))));
   const obtenerSerie = async (req) => {
@@ -101,6 +109,11 @@ export function crearApp({ store, logger, reglasDesactivadas = config.reglasDesa
     if (!antes || !despues) throw noEncontrado('No encontramos esos intentos en esta planilla.');
     if (antes.numero >= despues.numero) throw solicitudInvalida('El primer intento debe ser anterior al posterior.');
     res.json(compararIntentos(antes, despues));
+  });
+  app.get('/planillas/:id/periodo-anterior', requiereAuth, limitarTasa, async (req, res) => {
+    const serie = await obtenerSerie(req);
+    const anterior = await store.obtenerSerieAnterior({ id: serie.id, empresaRuc: serie.empresaRuc, tipo: serie.tipo, periodo: serie.periodo });
+    res.json(compararConPeriodoAnterior(serie, anterior));
   });
   app.get('/planillas/:id', requiereAuth, limitarTasa, async (req, res) => res.json(detallePublico(await obtenerSerie(req))));
   const revisar = (enviar) => async (req, res) => {

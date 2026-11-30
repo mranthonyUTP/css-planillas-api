@@ -10,7 +10,7 @@ trabajadores. Su manejo está sujeto a la Ley 81 de 2019 de protección de datos
 | API1 Broken Object Level Authorization | Una empresa envía o consulta la validación o el historial de otra | Toda consulta filtra por el RUC del token; una validación ajena responde 404 | `app.js`, `store/*` | Prueba "una empresa no puede enviar la validación de otra" |
 | API2 Broken Authentication | Acceso sin sesión o con tokens falsificados o vencidos | JWT firmado (HS256 local) o verificado por JWKS de Keycloak (OIDC); expira en 1 h; la API no arranca en producción con el secreto por defecto | `auth.js`, `config.js` | Pruebas 401; escaneo ZAP (HU-15) |
 | API3 Broken Object Property Level Authorization | Exponer campos internos (RUC, usuario) o aceptar campos no previstos | Las respuestas quitan `empresaRuc` y `usuario`; el envío solo lee `validacionId` | `app.js` (`publica`) | Prueba de forma de respuesta |
-| API4 Unrestricted Resource Consumption | Archivos enormes o muchas solicitudes saturan el servicio | Límite de 5 MB y 1 archivo; JSON de 10 KB; historial de 500 filas | `app.js` | Rate limiting por empresa en HU-13 (Sprint 3, pendiente). Las métricas y alertas de HU-17 detectan picos de tráfico y de errores |
+| API4 Unrestricted Resource Consumption | Archivos enormes o muchas solicitudes saturan el servicio | Límite de 5 MB y 1 archivo; JSON de 10 KB; historial de 500 filas; rate limiting por RUC | `app.js` (`crearLimitadorTasa`, `RATE_LIMIT_MAX`) | Prueba de 429 por RUC (HU-13); las métricas y alertas de HU-17 detectan picos de tráfico y de errores |
 | API5 Broken Function Level Authorization | Usar `/auth/login` en producción para emitir tokens | Con `AUTH_MODE=oidc` el login local responde 404 | `auth.js` | Configuración de staging |
 | API6 Unrestricted Access to Sensitive Business Flows | Envíos duplicados por reintentos o automatización | `Idempotency-Key` obligatoria; unicidad por empresa+clave y por validación en la base de datos | `store/esquema.sql` | Prueba de idempotencia |
 | API7 Server Side Request Forgery | — | La API no hace solicitudes a URLs del usuario; solo al JWKS y al webhook de alertas, ambos definidos por el operador en variables de entorno | — | No aplica |
@@ -21,5 +21,5 @@ trabajadores. Su manejo está sujeto a la Ley 81 de 2019 de protección de datos
 ## Riesgos aceptados en el MVP
 
 - **Login de demostración:** en `AUTH_MODE=local` cualquier credencial no vacía obtiene un token de su propio RUC. Es aceptable para la demo porque cada token solo ve los datos de su RUC; en staging público debe usarse `AUTH_MODE=oidc` con Keycloak.
-- **Cifrado en reposo** (Ley 81 de 2019) y **rate limiting** quedan para el backlog (HU-13 y HU-19).
+- **Cifrado en reposo** (Ley 81 de 2019) queda para el backlog. El **rate limiting** ya está implementado (HU-13).
 - **Inyección de fórmulas en CSV** (resuelto) al abrir el reporte de errores en Excel: el portal escapa comillas y antepone `'` a las celdas que empiezan con `=`, `+`, `-` o `@`.
