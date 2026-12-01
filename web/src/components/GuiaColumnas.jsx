@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { COLUMNAS_OBLIGATORIAS, NOMBRES_CAMPO } from '../validacion/reglas.js';
 import { COLUMNAS_SIPE, NOMBRES_SIPE, RUBROS } from '../../../shared/planillas.js';
+import { Descargar } from './Iconos.jsx';
 
 // Textos de apoyo para preparar el archivo; la validación real vive en shared/reglas.js.
 const IDENTIFICACION = COLUMNAS_SIPE.slice(0, 5);
@@ -75,8 +76,16 @@ export default function GuiaColumnas({ sesion }) {
             <h2 className="titulo-tarjeta">Formato de referencia · 25 columnas</h2>
             <p className="texto-secundario">
               Cinco columnas identifican al trabajador y veinte registran los rubros. Conserva los encabezados y el
-              orden de la plantilla; puedes descargarla desde esta pantalla.
+              orden de la plantilla.
             </p>
+            <div className="acciones guia-descargas">
+              <a className="enlace-icono" href="/ejemplos/plantilla_referencia_25_columnas.xlsx" download>
+                <Descargar /> Plantilla vacía · 25 columnas
+              </a>
+              <a className="enlace-icono" href="/ejemplos/sipe_referencia_correcta.xlsx" download>
+                <Descargar /> Ejemplo largo · 200 empleados
+              </a>
+            </div>
             <div className="tabla-contenedor">
               <table className="tabla">
                 <caption className="sr">Columnas de identificación y el formato esperado en cada una.</caption>

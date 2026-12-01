@@ -5,6 +5,7 @@ import Aviso from '../components/Aviso.jsx';
 import { api } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
 import { balboas, fechaHora, nombrePeriodo } from '../formato.js';
+import { Documento } from '../components/Iconos.jsx';
 
 const normalizar = (v) =>
   String(v ?? '')
@@ -161,17 +162,23 @@ export default function DetalleSerie() {
         {detalle && intentos.length >= 2 && (
           <div className="pila">
             <section className="tarjeta serie-resumen">
-              <div>
-                <h2>{despues?.archivo}</h2>
-                <p>
-                  {nombrePeriodo(detalle.periodo)} · {detalle.tipo} · Intento {despues?.numero}
-                  {despues?.id === detalle.ultimoIntentoId ? ' · Actual' : ''}
-                </p>
+              <div className="serie-archivo">
+                <span className="resumen-documento" aria-hidden="true">
+                  <Documento />
+                </span>
+                <div>
+                  <h2>{despues?.archivo}</h2>
+                  <p>
+                    {nombrePeriodo(detalle.periodo)} · {detalle.tipo} · Intento {despues?.numero}
+                    {despues?.id === detalle.ultimoIntentoId ? ' · Actual' : ''}
+                  </p>
+                </div>
               </div>
-              <div>
-                <strong className="mono">{despues?.filas}</strong> trabajadores
+              <div className="serie-dato">
+                <strong className="mono">{despues?.filas}</strong>
+                <p>trabajadores</p>
               </div>
-              <div>
+              <div className="serie-dato">
                 <strong className="mono">
                   {despues?.estructuraValida === false ? '—' : balboas(despues?.totalSalarios)}
                 </strong>
@@ -201,8 +208,15 @@ export default function DetalleSerie() {
                   </select>
                   <p className="texto-pequeno">
                     {fechaHora(antes?.validadaEn)} ·{' '}
-                    {antes?.valida ? 'Sin observaciones' : `${antes?.errores?.length ?? 0} observaciones`}
+                    <span className={`etiqueta ${antes?.valida ? 'etiqueta-exito' : 'etiqueta-error'}`}>
+                      {antes?.valida
+                        ? 'Sin observaciones'
+                        : `${antes?.errores?.length ?? 0} ${antes?.errores?.length === 1 ? 'observación' : 'observaciones'}`}
+                    </span>
                   </p>
+                </div>
+                <div className="comparacion-vs" aria-hidden="true">
+                  →
                 </div>
                 <div className="campo">
                   <label htmlFor="comparacion-actual">Después</label>
@@ -220,7 +234,11 @@ export default function DetalleSerie() {
                   </select>
                   <p className="texto-pequeno">
                     {fechaHora(despues?.validadaEn)} ·{' '}
-                    {despues?.valida ? 'Sin observaciones' : `${despues?.errores?.length ?? 0} observaciones`}
+                    <span className={`etiqueta ${despues?.valida ? 'etiqueta-exito' : 'etiqueta-error'}`}>
+                      {despues?.valida
+                        ? 'Sin observaciones'
+                        : `${despues?.errores?.length ?? 0} ${despues?.errores?.length === 1 ? 'observación' : 'observaciones'}`}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -259,10 +277,18 @@ export default function DetalleSerie() {
             )}
             {comparacion?.comparable && (
               <>
-                <p className="texto-secundario" role="status">
-                  {comparacion.cambios.length} campos modificados · {comparacion.altas.length} altas ·{' '}
-                  {comparacion.bajas.length} bajas
-                </p>
+                <div className="comparacion-cifras" role="status">
+                  <span>
+                    <strong>{comparacion.cambios.length}</strong>{' '}
+                    {comparacion.cambios.length === 1 ? 'campo modificado' : 'campos modificados'}
+                  </span>
+                  <span>
+                    <strong>{comparacion.altas.length}</strong> {comparacion.altas.length === 1 ? 'alta' : 'altas'}
+                  </span>
+                  <span>
+                    <strong>{comparacion.bajas.length}</strong> {comparacion.bajas.length === 1 ? 'baja' : 'bajas'}
+                  </span>
+                </div>
                 {mostrarCambios && cambios.length > 0 && (
                   <section className="tarjeta sin-relleno">
                     <div className="tarjeta-cabecera">

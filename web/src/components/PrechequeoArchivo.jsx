@@ -1,12 +1,6 @@
 import Aviso from './Aviso.jsx';
 import { LIMITES_ARCHIVO } from '../validacion/prechequeo.js';
-
-const tamano = (bytes) =>
-  bytes < 1024
-    ? `${bytes} B`
-    : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+import { formatBytes } from '../formato.js';
 
 function estadoVisual(analisis) {
   if (!analisis || analisis.estado === 'cargando') return { texto: 'Analizando…', clase: 'etiqueta-info' };
@@ -30,7 +24,7 @@ export default function PrechequeoArchivo({ archivo, analisis }) {
         <div>
           <h2 className="titulo-tarjeta">Pre-chequeo del archivo</h2>
           <p className="texto-secundario">
-            {archivo.name} · {tamano(archivo.size)}
+            {archivo.name} · {formatBytes(archivo.size)}
           </p>
         </div>
         <span className={`etiqueta ${estado.clase}`} role="status">
@@ -58,7 +52,7 @@ export default function PrechequeoArchivo({ archivo, analisis }) {
             </div>
             <div>
               <dt>Tamaño</dt>
-              <dd>{tamano(archivo.size)}</dd>
+              <dd>{formatBytes(archivo.size)}</dd>
             </div>
           </dl>
           {analisis.faltantes.length > 0 && (

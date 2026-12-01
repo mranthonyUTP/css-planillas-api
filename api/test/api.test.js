@@ -310,3 +310,26 @@ test('HU-13: el límite es por empresa aunque compartan IP', async () => {
     await store.cerrar();
   }
 });
+
+test('HU-13: X-Forwarded-For no evade el límite sin un proxy de confianza', async () => {
+  const store = crearStoreMemoria();
+  const srv = crearApp({ store, limiteTasaMax: 2 }).listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const intento = async (ip) =>
+      (
+        await fetch(`${url}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+          body: JSON.stringify({ ruc: 'x', usuario: 'y', clave: 'z' }),
+        })
+      ).status;
+    assert.equal(await intento('203.0.113.1'), 401);
+    assert.equal(await intento('203.0.113.2'), 401);
+    assert.equal(await intento('203.0.113.3'), 429);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    await store.cerrar();
+  }
+});

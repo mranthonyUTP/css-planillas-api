@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Marco from '../components/Marco.jsx';
 import Aviso from '../components/Aviso.jsx';
+import { Calendario } from '../components/Iconos.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
 import { balboas, fechaHora, nombrePeriodo, nombreEstado, claseEstado } from '../formato.js';
@@ -12,7 +13,7 @@ const normalizar = (v) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 const REVISION_INTERNA = {
-  PENDIENTE: { texto: 'Pendiente del operador', clase: 'revision-pendiente' },
+  PENDIENTE: { texto: 'Esperando revisión del operador', clase: 'revision-pendiente' },
   AUTORIZADA: { texto: 'Autorizada internamente', clase: 'revision-autorizada' },
   DEVUELTA: { texto: 'Devuelta para corregir', clase: 'revision-devuelta' },
 };
@@ -145,7 +146,14 @@ export default function Historial() {
       (!estado || s.estado === estado) &&
       normalizar(`${s.ultimoIntentoResumen?.archivo ?? ''} ${s.id}`).includes(normalizar(buscar)),
   );
-  const mostradasVisibles = visibles.slice(0, mostradas);
+  const ordenadas = [...visibles].sort((a, b) => b.periodo.localeCompare(a.periodo) || a.tipo.localeCompare(b.tipo));
+  const mostradasVisibles = ordenadas.slice(0, mostradas);
+  const grupos = [];
+  mostradasVisibles.forEach((s) => {
+    const grupo = grupos[grupos.length - 1];
+    if (grupo && grupo.periodo === s.periodo) grupo.filas.push(s);
+    else grupos.push({ periodo: s.periodo, filas: [s] });
+  });
 
   return (
     <Marco>
@@ -227,11 +235,11 @@ export default function Historial() {
           </div>
         </form>
         <div className="tabla-contenedor" tabIndex={0} role="region" aria-label={titulo}>
-          <table className="tabla">
+          <table className="tabla tabla-planillas">
             <caption className="sr">Planillas de la empresa activa.</caption>
             <thead>
               <tr>
-                <th>Período</th>
+                <th>Planilla</th>
                 <th>Trabajadores</th>
                 <th>Sueldos declarados</th>
                 <th>Estado actual</th>
@@ -263,62 +271,88 @@ export default function Historial() {
                   </td>
                 </tr>
               )}
-              {mostradasVisibles.map((s) => {
-                const i = s.ultimoIntentoResumen;
-                const etiqueta = nombreEstado(s.estado);
-                const revision = REVISION_INTERNA[s.revisionInterna?.estado];
-                const abierto = abiertos.has(s.id);
-                return (
-                  <Fragment key={s.id}>
-                    <tr>
-                      <th scope="row">
-                        {nombrePeriodo(s.periodo)}
-                        <div className="trabajador-identidad">{s.tipo}</div>
-                      </th>
-                      <td className="mono">{i?.filas ?? '—'}</td>
-                      <td className="mono sin-salto">
-                        {i?.estructuraValida === false ? '—' : balboas(i?.totalSalarios)}
-                        {i?.totalSalariosParcial && (
-                          <div className="texto-pequeno">Suma parcial · {i.salariosValidos ?? 0} sueldos legibles</div>
+              {grupos.map((grupo) => (
+                <Fragment key={grupo.periodo}>
+                  <tr className="fila-mes">
+                    <th scope="colgroup" colSpan={6}>
+                      <Calendario size={17} />
+                      {nombrePeriodo(grupo.periodo)}
+                      <span className="cuenta">
+                        {grupo.filas.length} {grupo.filas.length === 1 ? 'planilla' : 'planillas'}
+                      </span>
+                    </th>
+                  </tr>
+                  {grupo.filas.map((s) => {
+                    const i = s.ultimoIntentoResumen;
+                    const etiqueta = nombreEstado(s.estado);
+                    const revision = REVISION_INTERNA[s.revisionInterna?.estado];
+                    const abierto = abiertos.has(s.id);
+                    return (
+                      <Fragment key={s.id}>
+                        <tr>
+                          <th scope="row">
+                            <div className="trabajador-nombre">
+                              {i?.archivo ?? `Planilla de ${nombrePeriodo(s.periodo)}`}
+                            </div>
+                            <div className="trabajador-identidad">{s.tipo}</div>
+                          </th>
+                          <td className="mono">{i?.filas ?? '—'}</td>
+                          <td className="mono">
+                            {i?.estructuraValida === false ? (
+                              '—'
+                            ) : (
+                              <span className="sin-salto">{balboas(i?.totalSalarios)}</span>
+                            )}
+                            {i?.totalSalariosParcial && (
+                              <div className="texto-pequeno">
+                                Suma parcial · {i.salariosValidos ?? 0} sueldos legibles
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <span className={`etiqueta ${claseEstado(s.estado)}`}>{etiqueta}</span>
+                            {revision && (
+                              <span className={`etiqueta-revision ${revision.clase}`}>{revision.texto}</span>
+                            )}
+                          </td>
+                          <td className="sin-salto">{fechaHora(s.actualizadaEn)}</td>
+                          <td className="celda-acciones-planilla">
+                            <Link className="boton boton-secundario" to={`/revision/${encodeURIComponent(s.id)}`}>
+                              Abrir
+                            </Link>
+                            {s.numeroIntentos > 1 && (
+                              <button
+                                type="button"
+                                className="enlace-accion"
+                                aria-expanded={abierto}
+                                aria-controls={`intentos-${s.id}`}
+                                onClick={() => alternarIntentos(s.id)}
+                              >
+                                {abierto ? 'Ocultar intentos' : `${s.numeroIntentos} intentos`}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                        {abierto && (
+                          <tr className="fila-intentos" id={`intentos-${s.id}`}>
+                            <td colSpan={6}>
+                              <Intentos serie={s} sesion={sesion} />
+                            </td>
+                          </tr>
                         )}
-                      </td>
-                      <td>
-                        <span className={`etiqueta ${claseEstado(s.estado)}`}>{etiqueta}</span>
-                        {revision && <span className={`etiqueta-revision ${revision.clase}`}>{revision.texto}</span>}
-                      </td>
-                      <td>{fechaHora(s.actualizadaEn)}</td>
-                      <td className="celda-acciones-planilla">
-                        <Link className="boton boton-secundario" to={`/revision/${encodeURIComponent(s.id)}`}>
-                          Ver planilla
-                        </Link>
-                        <button
-                          type="button"
-                          className="enlace-accion"
-                          aria-expanded={abierto}
-                          aria-controls={`intentos-${s.id}`}
-                          onClick={() => alternarIntentos(s.id)}
-                        >
-                          {abierto ? 'Ocultar intentos' : 'Ver intentos'} ({s.numeroIntentos})
-                        </button>
-                      </td>
-                    </tr>
-                    {abierto && (
-                      <tr className="fila-intentos" id={`intentos-${s.id}`}>
-                        <td colSpan={6}>
-                          <Intentos serie={s} sesion={sesion} />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
+                      </Fragment>
+                    );
+                  })}
+                </Fragment>
+              ))}
             </tbody>
           </table>
         </div>
         {series !== null && (
           <div className={`tabla-pie ${visibles.length > mostradas ? 'con-paginacion' : ''}`}>
             <span role="status">
-              Mostrando {mostradasVisibles.length} de {visibles.length} planillas de esta empresa
+              Mostrando {mostradasVisibles.length} de {visibles.length}{' '}
+              {visibles.length === 1 ? 'planilla' : 'planillas'} de esta empresa
               {visibles.length !== deEmpresa.length ? ` (${deEmpresa.length} en total)` : ''}.
             </span>
             {visibles.length > mostradas && (

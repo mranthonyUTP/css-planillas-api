@@ -7,8 +7,8 @@ export const ROLES = ['ELABORADOR', 'OPERADOR'];
 const ISSUER_LOCAL = 'css-planillas-api';
 let jwks;
 export const EMPRESAS_DEMO = [
-  { ruc: '155123456-2-2020', nombre: 'Empresa de demostración, S.A.' },
-  { ruc: '155987654-1-2021', nombre: 'Segunda empresa de demostración, S.A.' },
+  { ruc: '155123456-2-2020', nombre: 'Distribuidora Istmeña, S.A.' },
+  { ruc: '155987654-1-2021', nombre: 'Comercial Bahía Azul, S.A.' },
 ];
 const CUENTAS_DEMO = [
   { usuario: 'operador', rol: 'OPERADOR', ruc: EMPRESAS_DEMO[0].ruc },
