@@ -1,5 +1,5 @@
 import pino from 'pino';
-import { config, validarConfig } from './config.js';
+import { config, validarConfig, SECRETO_DESARROLLO, CLAVE_DEMO_POR_DEFECTO } from './config.js';
 import { crearApp } from './app.js';
 import { crearStoreMemoria } from './store/memoria.js';
 import { crearStorePostgres } from './store/postgres.js';
@@ -8,6 +8,11 @@ import { crearVigilante } from './alertas.js';
 
 validarConfig();
 const logger = pino({ level: config.nivelLog });
+if (
+  config.authModo === 'local' &&
+  (config.jwtSecret === SECRETO_DESARROLLO || config.demoClave === CLAVE_DEMO_POR_DEFECTO)
+)
+  logger.warn('Credenciales de demostración activas: no expongas esta API fuera de un entorno local.');
 const store = config.databaseUrl ? await crearStorePostgres(config.databaseUrl) : crearStoreMemoria();
 const metricas = crearMetricas();
 const app = crearApp({ store, logger, metricas });

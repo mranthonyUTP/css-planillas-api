@@ -8,8 +8,8 @@ import { contrastarPlanilla } from '../../../shared/contraste.js';
 import { estadoIntento } from '../../../shared/estado.js';
 const CLAVE = 'portal-planillas-demo-v3';
 const EMPRESAS = [
-  { ruc: '155123456-2-2020', nombre: 'Empresa de demostración, S.A.' },
-  { ruc: '155987654-1-2021', nombre: 'Segunda empresa de demostración, S.A.' },
+  { ruc: '155123456-2-2020', nombre: 'Distribuidora Istmeña, S.A.' },
+  { ruc: '155987654-1-2021', nombre: 'Comercial Bahía Azul, S.A.' },
 ];
 const CUENTAS = {
   'ana.contabilidad': ['ELABORADOR', 0],
@@ -42,8 +42,10 @@ function guardar(estado) {
 }
 function identidad(estado, sesion) {
   const u = estado.sesiones[sesion?.token];
-  if (!u || !['ELABORADOR', 'OPERADOR'].includes(u.rol) || u.expira < Date.now())
+  if (!u || !['ELABORADOR', 'OPERADOR'].includes(u.rol) || u.expira < Date.now()) {
+    window.dispatchEvent(new Event('sesion-expirada'));
     throw error(401, 'Tu sesión expiró. Vuelve a iniciar sesión.');
+  }
   return u;
 }
 const puedeLeer = (s, u) => u.empresas.some((e) => e.ruc === s.empresaRuc);
@@ -85,10 +87,11 @@ export const mockApi = {
   async ingresar({ ruc, usuario, clave }) {
     const nombre = String(usuario ?? '').trim();
     const cuenta = Object.hasOwn(CUENTAS, nombre) ? CUENTAS[nombre] : null;
-    if (!cuenta || clave !== 'demo1234') throw error(401, 'La cuenta o la contraseña no son válidas.');
+    if (!cuenta || clave !== 'demo1234')
+      throw error(401, 'La cuenta o la contraseña no son válidas. Revisa el RUC, el usuario y la contraseña.');
     const empresas = cuenta[1] === null ? EMPRESAS : [EMPRESAS[cuenta[1]]];
     const empresa = empresas.find((e) => e.ruc === String(ruc ?? '').trim());
-    if (!empresa) throw error(403, 'Esta cuenta no está asignada a esa empresa.');
+    if (!empresa) throw error(403, 'Esta cuenta no está asignada a esa empresa. Confirma el RUC con tu administrador.');
     const estado = estadoActual();
     const sesion = {
       token: `demo.${crypto.randomUUID()}`,

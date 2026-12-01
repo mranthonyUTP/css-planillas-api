@@ -91,7 +91,9 @@ export default function Marco({ children, conNavegacion = true, ancho = 'normal'
         <div className="contenedor pie-fila">
           <span>Portal de Planillas · Gestión interna</span>
           <span>
-            {modoSimulado ? 'Demostración · Datos de ejemplo' : 'Prevalidación · Sin presentación ante la CSS'}
+            {modoSimulado
+              ? 'Datos de ejemplo · Sin presentación ante la CSS'
+              : 'Prevalidación · Sin presentación ante la CSS'}
           </span>
         </div>
       </footer>

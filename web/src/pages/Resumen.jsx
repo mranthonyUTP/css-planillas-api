@@ -60,11 +60,11 @@ function imprimirComprobante(detalle, intento, cuotas, contraste, huella) {
   <p class="nota">Documento referencial de control interno generado el ${esc(fechaHora(new Date().toISOString()))}. No sustituye la presentación ni el pago oficial ante la Caja de Seguro Social (CSS).</p>
   <script>window.onload=()=>window.print();</script></body></html>`;
   const ventana = window.open('', '_blank', 'width=820,height=760');
-  if (ventana) {
-    ventana.opener = null;
-    ventana.document.write(html);
-    ventana.document.close();
-  }
+  if (!ventana) return false;
+  ventana.opener = null;
+  ventana.document.write(html);
+  ventana.document.close();
+  return true;
 }
 
 export default function Resumen() {
@@ -77,6 +77,7 @@ export default function Resumen() {
   const [cargando, setCargando] = useState(true);
   const [recarga, setRecarga] = useState(0);
   const [huella, setHuella] = useState('');
+  const [avisoImpresion, setAvisoImpresion] = useState('');
   useEffect(() => escucharCambiosPlanillas(() => setRecarga((n) => n + 1)), []);
   useEffect(() => {
     let vigente = true;
@@ -142,7 +143,12 @@ export default function Resumen() {
   if (!intento.valida) return <Navigate to={revision} replace />;
   const descargarComprobante = async () => {
     const valor = huella || (await huellaIntento(intento).catch(() => ''));
-    imprimirComprobante(detalle, intento, cuotas, contraste, valor);
+    const abierta = imprimirComprobante(detalle, intento, cuotas, contraste, valor);
+    setAvisoImpresion(
+      abierta
+        ? ''
+        : 'El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para generar el comprobante.',
+    );
   };
   return (
     <Marco>
@@ -341,13 +347,14 @@ export default function Resumen() {
           </details>
         </section>
         <RevisionOperador detalle={detalle} intento={intento} onActualizar={setDetalle} />
+        {avisoImpresion && <Aviso tipo="error">{avisoImpresion}</Aviso>}
         <div className="acciones entre">
           <div className="acciones" style={{ marginTop: 0 }}>
             <Link className="boton boton-secundario" to={revision}>
               Volver a los resultados
             </Link>
             <button type="button" className="boton boton-secundario" onClick={descargarComprobante}>
-              <Descargar /> Descargar comprobante
+              <Descargar /> Imprimir comprobante
             </button>
           </div>
           <div className="acciones" style={{ marginTop: 0 }}>

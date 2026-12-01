@@ -5,10 +5,10 @@ import Pasos from '../components/Pasos.jsx';
 import Aviso from '../components/Aviso.jsx';
 import GuiaColumnas from '../components/GuiaColumnas.jsx';
 import PrechequeoArchivo from '../components/PrechequeoArchivo.jsx';
-import { Descargar, Documento, Subir } from '../components/Iconos.jsx';
+import { Documento, Subir } from '../components/Iconos.jsx';
 import { api } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { nombrePeriodo, periodosRecientes } from '../formato.js';
+import { formatBytes, nombrePeriodo, periodosRecientes } from '../formato.js';
 import { prechequearArchivo } from '../validacion/prechequeo.js';
 
 const TAMANO_MAXIMO_MB = 5;
@@ -27,6 +27,7 @@ export default function Cargar() {
   const [analisis, setAnalisis] = useState(null);
   const analisisId = useRef(0);
   const [referencia, setReferencia] = useState(null);
+  const archivoInput = useRef(null);
   const referenciaInput = useRef(null);
   const [arrastrando, setArrastrando] = useState(false);
   const [error, setError] = useState('');
@@ -59,7 +60,10 @@ export default function Cargar() {
         if (id === analisisId.current) setAnalisis({ estado: 'listo', ...resultado });
       })
       .catch((err) => {
-        if (id === analisisId.current) setAnalisis({ estado: 'error', mensaje: err.message });
+        if (id === analisisId.current) {
+          setAnalisis({ estado: 'error', mensaje: err.message });
+          if (archivoInput.current) archivoInput.current.value = '';
+        }
       });
   };
 
@@ -103,12 +107,14 @@ export default function Cargar() {
     if (nuevoArchivo.size > TAMANO_MAXIMO_MB * 1024 * 1024) {
       setArchivo(null);
       limpiarAnalisis();
+      if (archivoInput.current) archivoInput.current.value = '';
       setError(`El archivo supera ${TAMANO_MAXIMO_MB} MB. Selecciona un archivo de menor tamaño.`);
       return;
     }
     if (!/\.(csv|xlsx)$/i.test(nuevoArchivo.name)) {
       setArchivo(null);
       limpiarAnalisis();
+      if (archivoInput.current) archivoInput.current.value = '';
       setError('Selecciona un archivo .csv o .xlsx.');
       return;
     }
@@ -244,7 +250,7 @@ export default function Cargar() {
             <>
               <span className="zona-titulo">{archivo.name}</span>
               <span className="texto-secundario">
-                {(archivo.size / 1024).toFixed(1)} KB · <span className="enlace">Cambiar archivo</span>
+                {formatBytes(archivo.size)} · <span className="enlace">Cambiar archivo</span>
               </span>
             </>
           ) : (
@@ -260,6 +266,7 @@ export default function Cargar() {
           )}
           <input
             id="archivo"
+            ref={archivoInput}
             type="file"
             accept=".xlsx,.csv"
             className="sr"
@@ -268,77 +275,77 @@ export default function Cargar() {
           />
         </label>
         <PrechequeoArchivo archivo={archivo} analisis={analisis} />
-        <div className="cabecera-pagina">
-          <p className="texto-secundario">Conserva las columnas y los rubros de la plantilla de referencia.</p>
-          <div className="acciones">
-            <a className="enlace-icono" href="/ejemplos/plantilla_referencia_25_columnas.xlsx" download>
-              <Descargar /> Plantilla vacía · 25 columnas
-            </a>
-            <a className="enlace-icono" href="/ejemplos/sipe_referencia_correcta.xlsx" download>
-              <Descargar /> Ejemplo largo · 200 empleados
-            </a>
-          </div>
-        </div>
         <Aviso tipo="info">
           {esCorreccion
             ? 'Carga el archivo completo con las correcciones. Después podrás revisar las altas, las bajas y los cambios entre intentos.'
             : 'Esta carga inicia una nueva planilla. Para corregir una existente, ábrela desde el historial y usa «Cargar corrección».'}
         </Aviso>
-        <div className="referencia-carga pila">
-          <div>
-            <div className="referencia-cabecera">
-              <h2 className="titulo-tarjeta">Contrastar con una nómina de referencia</h2>
-              <span className="etiqueta etiqueta-info">Opcional</span>
-            </div>
+        <details className="referencia-carga referencia-opcional">
+          <summary className="referencia-resumen">
+            <span className="titulo-tarjeta">Contrastar con una nómina de referencia</span>
+            <span className="etiqueta etiqueta-info">Opcional</span>
+            {referencia && <span className="referencia-archivo">{referencia.name}</span>}
+          </summary>
+          <div className="pila referencia-contenido">
             <p className="texto-secundario">
               Adjunta una nómina del mismo período para comparar documentos, presencia de trabajadores y sueldo. Una
               diferencia queda para revisar; no demuestra un error.
             </p>
+            <input
+              ref={referenciaInput}
+              type="file"
+              accept=".xlsx,.csv"
+              className="sr"
+              tabIndex={-1}
+              aria-hidden="true"
+              disabled={bloqueado}
+              onChange={(e) => elegirReferencia(e.target.files?.[0])}
+            />
+            {referencia ? (
+              <div className="chip-referencia">
+                <Documento size={18} />
+                <span className="chip-nombre">{referencia.name}</span>
+                <span className="chip-meta">{formatBytes(referencia.size)}</span>
+                <button type="button" className="enlace-accion" disabled={bloqueado} onClick={quitarReferencia}>
+                  Quitar
+                </button>
+              </div>
+            ) : (
+              <div className="referencia-acciones">
+                <button
+                  type="button"
+                  className="boton boton-secundario"
+                  disabled={bloqueado}
+                  onClick={() => referenciaInput.current?.click()}
+                >
+                  Adjuntar nómina
+                </button>
+                <p className="texto-pequeno">Sin archivo · .xlsx o .csv · máximo {TAMANO_MAXIMO_MB} MB</p>
+              </div>
+            )}
+            {esCorreccion && (
+              <p className="texto-pequeno">
+                Si adjuntaste una referencia en esta planilla durante la sesión, se recupera automáticamente. Puedes
+                cambiarla o quitarla.
+              </p>
+            )}
           </div>
-          <input
-            ref={referenciaInput}
-            type="file"
-            accept=".xlsx,.csv"
-            className="sr"
-            tabIndex={-1}
-            aria-hidden="true"
-            disabled={bloqueado}
-            onChange={(e) => elegirReferencia(e.target.files?.[0])}
-          />
-          {referencia ? (
-            <div className="chip-referencia">
-              <Documento size={18} />
-              <span className="chip-nombre">{referencia.name}</span>
-              <span className="chip-meta">{(referencia.size / 1024).toFixed(1)} KB</span>
-              <button type="button" className="enlace-accion" disabled={bloqueado} onClick={quitarReferencia}>
-                Quitar
-              </button>
-            </div>
-          ) : (
-            <div className="referencia-acciones">
-              <button
-                type="button"
-                className="boton boton-secundario"
-                disabled={bloqueado}
-                onClick={() => referenciaInput.current?.click()}
-              >
-                Adjuntar nómina
-              </button>
-              <p className="texto-pequeno">Sin archivo · .xlsx o .csv · máximo {TAMANO_MAXIMO_MB} MB</p>
-            </div>
-          )}
-          {esCorreccion && (
-            <p className="texto-pequeno">
-              Si adjuntaste una referencia en esta planilla durante la sesión, se recupera automáticamente. Puedes
-              cambiarla o quitarla.
-            </p>
-          )}
-        </div>
+        </details>
         <div className="acciones">
-          <button type="button" className="boton boton-primario" onClick={validar} disabled={bloqueado || !archivo}>
+          <button
+            type="button"
+            className="boton boton-primario"
+            onClick={validar}
+            disabled={bloqueado || !archivo || analisis?.estado === 'error'}
+          >
             {cargando ? 'Revisando archivo…' : esCorreccion ? 'Revisar corrección' : 'Revisar planilla'}
           </button>
         </div>
+        {analisis?.estado === 'error' && (
+          <p className="texto-pequeno">
+            El archivo no se pudo leer. Selecciona otro o corrige el original para continuar.
+          </p>
+        )}
       </section>
     </Marco>
   );

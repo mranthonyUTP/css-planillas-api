@@ -133,6 +133,18 @@ for (const [nombre, crearStore] of almacenes)
       assert.equal(lista.length, 1);
       assert.equal(lista[0].numeroIntentos, 1);
     });
+    test('una clave reutilizada con otro contenido responde 409 y no crea otro intento', async () => {
+      const c = await credenciales(),
+        clave = randomUUID();
+      const a = await (await cargar(c.elaborador, { clave })).json();
+      const r = await cargar(c.elaborador, { clave, contenido: CSV.replace('1250.00', '1300.00') });
+      assert.equal(r.status, 409);
+      assert.equal((await r.json()).codigo, 'clave_reutilizada');
+      const lista = await (await get('/planillas', c.elaborador)).json();
+      assert.equal(lista.length, 1);
+      assert.equal(lista[0].numeroIntentos, 1);
+      assert.equal((await (await cargar(c.elaborador, { clave })).json()).id, a.id);
+    });
     test('claves distintas crean intentos distintos y la clave no cruza empresas', async () => {
       const c = await credenciales(),
         clave = randomUUID();
@@ -305,6 +317,29 @@ test('HU-13: el límite es por empresa aunque compartan IP', async () => {
     assert.equal((await fetch(`${url}/reglas`, { headers: a })).status, 200);
     assert.equal((await fetch(`${url}/reglas`, { headers: a })).status, 429);
     assert.equal((await fetch(`${url}/reglas`, { headers: b })).status, 200);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    await store.cerrar();
+  }
+});
+
+test('HU-13: X-Forwarded-For no evade el límite sin un proxy de confianza', async () => {
+  const store = crearStoreMemoria();
+  const srv = crearApp({ store, limiteTasaMax: 2 }).listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const intento = async (ip) =>
+      (
+        await fetch(`${url}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+          body: JSON.stringify({ ruc: 'x', usuario: 'y', clave: 'z' }),
+        })
+      ).status;
+    assert.equal(await intento('203.0.113.1'), 401);
+    assert.equal(await intento('203.0.113.2'), 401);
+    assert.equal(await intento('203.0.113.3'), 429);
   } finally {
     await new Promise((r) => srv.close(r));
     await store.cerrar();

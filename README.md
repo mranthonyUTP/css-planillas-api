@@ -2,7 +2,7 @@
 
 Portal React y API para prevalidar planillas, contrastar presencia de trabajadores y sueldo con una referencia aportada y conservar correcciones por intento.
 
-Es un prototipo académico. No presenta ni paga planillas ante la CSS, no consulta registros oficiales y no calcula cuotas o impuestos.
+Es un prototipo académico. No presenta ni paga planillas ante la CSS y no consulta registros oficiales. Estima cuotas obrero-patronales con la Ley 462 solo como referencia; no reemplaza el cálculo oficial.
 
 ## Abrirlo en Windows
 

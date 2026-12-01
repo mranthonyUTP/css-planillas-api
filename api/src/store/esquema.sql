@@ -90,6 +90,10 @@ CREATE TABLE IF NOT EXISTS cargas_idempotencia (
   clave       text        NOT NULL,
   serie_id    uuid        NOT NULL,
   intento_id  uuid        NOT NULL,
+  huella      text,
   creada_en   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (empresa_ruc, clave)
 );
+
+-- La huella del contenido evita devolver un intento distinto al reintentar con la misma clave.
+ALTER TABLE cargas_idempotencia ADD COLUMN IF NOT EXISTS huella text;

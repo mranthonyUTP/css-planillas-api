@@ -40,6 +40,11 @@ export function escaparCsv(valor) {
   const t = String(valor ?? '');
   return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replaceAll('"', '""')}"`;
 }
+export function formatBytes(bytes) {
+  const b = Number(bytes);
+  if (!Number.isFinite(b)) return '—';
+  return b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
 export function balboas(monto) {
   if (monto === '' || monto == null || !Number.isFinite(Number(monto))) return '—';
   return `B/. ${new Intl.NumberFormat('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(monto))}`;

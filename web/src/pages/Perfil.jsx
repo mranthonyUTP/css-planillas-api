@@ -33,7 +33,10 @@ export default function Perfil() {
             </div>
             <div>
               <dt>RUC</dt>
-              <dd className="mono">{empresaActiva?.ruc ?? sesion.empresa.ruc}</dd>
+              <dd>
+                <span className="mono">{empresaActiva?.ruc ?? sesion.empresa.ruc}</span>
+                <span className="texto-pequeno"> · guardado tal como lo ingresaste, no verificado ante la DGI</span>
+              </dd>
             </div>
           </dl>
           <p className="texto-secundario">
