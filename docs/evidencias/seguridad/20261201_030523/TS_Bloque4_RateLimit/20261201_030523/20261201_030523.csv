@@ -1,0 +1,17 @@
+Suite/Test/Step Name,Browser,Description,Tag,Start time,End time,Duration,Status
+TS_Bloque4_RateLimit,,Bloque 4 - HU-13 rate limiting. Requiere RATE_LIMIT_MAX=5 y la API recién reiniciada.,,01-12-2026 03:05:35,01-12-2026 03:05:37,2.321s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC10_LimiteTasa,,"Con RATE_LIMIT_MAX=5, las primeras 5 peticiones pasan y desde la sexta la API responde 429 con Retry-After.",seguridad,01-12-2026 03:05:35,01-12-2026 03:05:37,1.920s,PASSED
+"token = seguridad.ApiCliente.login(""155987654-1-2021"", ""empresa.dos"")",,,,01-12-2026 03:05:36,01-12-2026 03:05:37,0.821s,PASSED
+estados = [],,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.004s,PASSED
+restantes = [],,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.003s,PASSED
+ultima = null,,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.003s,PASSED
+"for ([i = 1, i <= 8, (i++)])",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.276s,PASSED
+"assert cabeceras[""x-ratelimit-limit""] == ""5""",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.003s,PASSED
+"assert estados[(0..4)] == [200, 200, 200, 200, 200]",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.003s,PASSED
+"assert restantes[(0..4)] == [""4"", ""3"", ""2"", ""1"", ""0""]",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.005s,PASSED
+"assert estados[(5..7)] == [429, 429, 429]",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.004s,PASSED
+"assert codigo == ""limite_tasa_excedido""",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.008s,PASSED
+"retry = cabeceras[""retry-after""]",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.004s,PASSED
+assert retry && retry.isInteger() && retry.toInteger() > 0,,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.008s,PASSED
+"markPassed(""TC10: 5 peticiones con 200 y contador descendente; desde la sexta, 429 con Retry-After"")",,,,01-12-2026 03:05:37,01-12-2026 03:05:37,0.029s,PASSED

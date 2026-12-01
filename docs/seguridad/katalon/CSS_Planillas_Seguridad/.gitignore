@@ -1,0 +1,11 @@
+# Archivos que Katalon genera al abrir o correr el proyecto
+bin/
+Libs/
+Reports/
+settings/
+.settings/
+.classpath
+.project
+*.log
+.cache/
+console.properties

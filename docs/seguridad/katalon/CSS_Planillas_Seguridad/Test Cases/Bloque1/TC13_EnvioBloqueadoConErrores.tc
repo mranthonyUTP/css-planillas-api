@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>HU-12: una planilla con errores no se puede enviar al operador (409) y queda sin enviar.</description>
+   <name>TC13_EnvioBloqueadoConErrores</name>
+   <tag>flujo-base</tag>
+   <comment>Requiere la API en marcha con RATE_LIMIT_MAX=500.</comment>
+   <testCaseGuid>08894321-94ac-4910-bbe8-f4ed73a5cc76</testCaseGuid>
+</TestCaseEntity>

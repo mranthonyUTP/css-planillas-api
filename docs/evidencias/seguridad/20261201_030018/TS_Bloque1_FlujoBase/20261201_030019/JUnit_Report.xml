@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="TS_Bloque1_FlujoBase" time="4.554" tests="6" passed="6" failures="0" errors="0" incompleted="0" skipped="0">
+   <testsuite name="TS_Bloque1_FlujoBase" tests="6" passed="6" failures="0" errors="0" incompleted="0" skipped="0" time="4.554" timestamp="2026-12-01T08:00:33.895Z" hostname="neish - MartinsLover" id="Test Suites/TS_Bloque1_FlujoBase" status="PASSED">
+      <properties>
+         <property name="deviceName" value=""/>
+         <property name="devicePlatform"/>
+         <property name="logFolder" value="C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030018\\TS_Bloque1_FlujoBase\\20261201_030019"/>
+         <property name="logFiles" value="C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030018\\TS_Bloque1_FlujoBase\\20261201_030019\\console0.log, C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030018\\TS_Bloque1_FlujoBase\\20261201_030019\\execution0.log"/>
+         <property name="attachments" value=""/>
+         <property name="executionBindingVariables" value="[]"/>
+         <property name="hostName" value="neish - MartinsLover"/>
+         <property name="os" value="Windows 11 64bit"/>
+         <property name="katalonVersion" value="11.6.0"/>
+         <property name="userFullName" value="NeishanyL"/>
+         <property name="hostAddress" value="192.168.0.9"/>
+         <property name="projectName" value="CSS_Planillas_Seguridad"/>
+      </properties>
+      <testcase name="Test Cases/Bloque1/TC11_CargaConErroresFormato" time="2.958" classname="Test Cases/Bloque1/TC11_CargaConErroresFormato" status="PASSED" tag="flujo-base">
+         <system-out><![CDATA[01-12-2026T03:00:34 - [TEST_CASE][PASSED] - Test Cases/Bloque1/TC11_CargaConErroresFormato: Test Cases/Bloque1/TC11_CargaConErroresFormato
+
+01-12-2026T03:00:35 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:36 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:36 - [TEST_STEP][PASSED] - respuesta = flujo.FlujoBase.subir(token, "planilla_con_errores.csv", "2026-10"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - r = json: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert valida == false : "Una planilla con errores no puede quedar válida": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert estructuraValida == true : "Las columnas están completas; el problema son los valores": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert filas == 5: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert filasConError == 4: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert errores.size() == 5: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert errores.every({ -> ... }) : "Cada error debe traer fila, campo, valor, problema y solución": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - cedula = errores.find({ -> ... }): null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert valor == "8-1234-": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - salario = errores.find({ -> ... }): null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert valor == "B/. 1100": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - errores.each({ -> ... }): Fila 6 | Salario devengado | B/. 1100 | El salario debe ser un número.
+
+01-12-2026T03:00:37 - [MESSAGE][INFO] - Fila 3 | Cédula | 8-1234- | La cédula no tiene un formato válido.
+
+01-12-2026T03:00:37 - [MESSAGE][INFO] - Fila 3 | Días laborados | 32 | El mes no puede tener más de 31 días.
+
+01-12-2026T03:00:37 - [MESSAGE][INFO] - Fila 4 | Salario devengado | (vacío) | Este campo es obligatorio.
+
+01-12-2026T03:00:37 - [MESSAGE][INFO] - Fila 5 | Código de ocupación | X99 | El código no existe en el catálogo.
+
+01-12-2026T03:00:37 - [MESSAGE][INFO] - Fila 6 | Salario devengado | B/. 1100 | El salario debe ser un número.
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - markPassed("TC11: la planilla con errores queda no válida, con 5 errores en 4 filas y su solución"): TC11: la planilla con errores queda no válida, con 5 errores en 4 filas y su solución
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - TC11: la planilla con errores queda no válida, con 5 errores en 4 filas y su solución]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque1/TC12_ColumnasFaltantes" time="0.251" classname="Test Cases/Bloque1/TC12_ColumnasFaltantes" status="PASSED" tag="flujo-base">
+         <system-out><![CDATA[01-12-2026T03:00:37 - [TEST_CASE][PASSED] - Test Cases/Bloque1/TC12_ColumnasFaltantes: Test Cases/Bloque1/TC12_ColumnasFaltantes
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - respuesta = flujo.FlujoBase.subir(token, "planilla_columnas_faltantes.csv", "2026-10"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - r = json: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert estructuraValida == false : "Faltan columnas: la estructura no puede quedar válida": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert valida == false : "Un archivo sin columnas obligatorias no puede quedar válido": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - ausentes = campo: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert ausentes.containsAll(["Salario devengado", "Días laborados", "Código de ocupación"]): null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - markPassed(TC12: estructura inválida con columnas ausentes $ausentes): TC12: estructura inválida con columnas ausentes [Salario devengado, Días laborados, Código de ocupación]
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - TC12: estructura inválida con columnas ausentes [Salario devengado, Días laborados, Código de ocupación]]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque1/TC13_EnvioBloqueadoConErrores" time="0.294" classname="Test Cases/Bloque1/TC13_EnvioBloqueadoConErrores" status="PASSED" tag="flujo-base">
+         <system-out><![CDATA[01-12-2026T03:00:37 - [TEST_CASE][PASSED] - Test Cases/Bloque1/TC13_EnvioBloqueadoConErrores: Test Cases/Bloque1/TC13_EnvioBloqueadoConErrores
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - carga = flujo.FlujoBase.subir(token, "planilla_con_errores.csv", "2026-10"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert codigo == 200 && valida == false: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - envio = flujo.FlujoBase.enviarOperador(token, serieId, id): flujo.FlujoBase.enviarOperador is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - flujo.FlujoBase.enviarOperador is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert codigo == 409: null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert codigo == "intento_no_valido": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - detalle = seguridad.ApiCliente.llamar("GET", "/planillas/" + serieId, token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert estado == "SIN_ENVIAR": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - assert estado == "FORMATO_INVALIDO": null
+
+01-12-2026T03:00:37 - [TEST_STEP][PASSED] - markPassed(TC13: envío bloqueado (409 $envio.json?.mensaje); la planilla sigue SIN_ENVIAR): TC13: envío bloqueado (409 Corrige las observaciones de formato antes de enviar.); la planilla sigue SIN_ENVIAR
+
+01-12-2026T03:00:37 - [MESSAGE][PASSED] - TC13: envío bloqueado (409 Corrige las observaciones de formato antes de enviar.); la planilla sigue SIN_ENVIAR]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque1/TC14_CargaValida" time="0.238" classname="Test Cases/Bloque1/TC14_CargaValida" status="PASSED" tag="flujo-base">
+         <system-out><![CDATA[01-12-2026T03:00:37 - [TEST_CASE][PASSED] - Test Cases/Bloque1/TC14_CargaValida: Test Cases/Bloque1/TC14_CargaValida
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - respuesta = flujo.FlujoBase.subir(token, "planilla_correcta.csv", "2026-10"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - r = json: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert valida == true: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert estructuraValida == true : "La estructura debía ser válida": null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert errores.isEmpty(): null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert filas == 5 && filasConError == 0: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert totalSalarios == 5680.5: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert serieId && id : "La API debía devolver la serie y el intento creados": null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - markPassed("TC14: carga válida, 5 filas sin errores y total de salarios B/. 5,680.50"): TC14: carga válida, 5 filas sin errores y total de salarios B/. 5,680.50
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - TC14: carga válida, 5 filas sin errores y total de salarios B/. 5,680.50]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque1/TC15_EnvioPlanillaValida" time="0.159" classname="Test Cases/Bloque1/TC15_EnvioPlanillaValida" status="PASSED" tag="flujo-base">
+         <system-out><![CDATA[01-12-2026T03:00:38 - [TEST_CASE][PASSED] - Test Cases/Bloque1/TC15_EnvioPlanillaValida: Test Cases/Bloque1/TC15_EnvioPlanillaValida
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - carga = flujo.FlujoBase.subir(token, "planilla_correcta.csv", "2026-10"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert codigo == 200 && valida == true: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - envio = flujo.FlujoBase.enviarOperador(token, serieId, id): flujo.FlujoBase.enviarOperador is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - flujo.FlujoBase.enviarOperador is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert estado == "PENDIENTE": null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - markPassed("TC15: la planilla válida se envió y quedó PENDIENTE para el operador"): TC15: la planilla válida se envió y quedó PENDIENTE para el operador
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - TC15: la planilla válida se envió y quedó PENDIENTE para el operador]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque1/TC16_ArchivoYPeriodoRechazados" time="0.153" classname="Test Cases/Bloque1/TC16_ArchivoYPeriodoRechazados" status="PASSED" tag="flujo-base">
+         <system-out><![CDATA[01-12-2026T03:00:38 - [TEST_CASE][PASSED] - Test Cases/Bloque1/TC16_ArchivoYPeriodoRechazados: Test Cases/Bloque1/TC16_ArchivoYPeriodoRechazados
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - pdf = flujo.FlujoBase.subir(token, "planilla_formato_no_admitido.pdf", "2026-10"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert codigo == 400: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert mensaje.contains("Formato no admitido"): null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - periodo = flujo.FlujoBase.subir(token, "planilla_correcta.csv", "2026-13"): flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - flujo.FlujoBase.subir is PASSED
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert codigo == 400: null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - assert mensaje.contains("AAAA-MM"): null
+
+01-12-2026T03:00:38 - [TEST_STEP][PASSED] - markPassed("TC16: archivo PDF y período 2026-13 rechazados con 400"): TC16: archivo PDF y período 2026-13 rechazados con 400
+
+01-12-2026T03:00:38 - [MESSAGE][PASSED] - TC16: archivo PDF y período 2026-13 rechazados con 400]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <system-out><![CDATA[01-12-2026T03:00:33 - [TEST_SUITE][PASSED] - TS_Bloque1_FlujoBase: null]]></system-out>
+      <system-err><![CDATA[]]></system-err>
+   </testsuite>
+</testsuites>

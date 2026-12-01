@@ -1,0 +1,86 @@
+Suite/Test/Step Name,Browser,Description,Tag,Start time,End time,Duration,Status
+TS_Bloque4_Seguridad,,"Bloque 4 - autenticación, aislamiento multiempresa, roles, cabeceras y CORS.",,01-12-2026 03:03:40,01-12-2026 03:03:45,5.419s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC01_LoginEmpresaA,,La Empresa A inicia sesión y recibe un JWT con el rol y el RUC correctos.,seguridad,01-12-2026 03:03:40,01-12-2026 03:03:42,2.043s,PASSED
+"respuesta = seguridad.ApiCliente.loginDetalle(""155123456-2-2020"", ""ana.contabilidad"", ""demo1234"")",,,,01-12-2026 03:03:41,01-12-2026 03:03:42,0.935s,PASSED
+assert codigo == 200,,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.003s,PASSED
+"assert token : ""La respuesta no incluye el token JWT""",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.019s,PASSED
+"assert rol == ""ELABORADOR""",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.002s,PASSED
+"assert ruc == ""155123456-2-2020"" : ""El token no quedó asociado a la Empresa A""",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.004s,PASSED
+"markPassed(""TC01: login de la Empresa A con token, rol ELABORADOR y RUC correcto"")",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.105s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC02_LoginCredencialesInvalidas,,Una contraseña incorrecta no debe emitir token.,seguridad,01-12-2026 03:03:42,01-12-2026 03:03:42,0.316s,PASSED
+"respuesta = seguridad.ApiCliente.loginDetalle(""155123456-2-2020"", ""ana.contabilidad"", ""clave-incorrecta"")",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.021s,PASSED
+assert codigo == 401,,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.004s,PASSED
+"assert codigo == ""no_autorizado""",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.003s,PASSED
+"assert !(token) : ""La API no debe emitir token con credenciales inválidas""",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.004s,PASSED
+"markPassed(""TC02: credenciales inválidas rechazadas con 401 y sin token"")",,,,01-12-2026 03:03:42,01-12-2026 03:03:42,0.004s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC03_LoginEmpresaCruzada,,Una cuenta de la Empresa A no puede autenticarse indicando el RUC de la Empresa B.,seguridad,01-12-2026 03:03:42,01-12-2026 03:03:43,0.194s,PASSED
+"respuesta = seguridad.ApiCliente.loginDetalle(""155987654-1-2021"", ""ana.contabilidad"", ""demo1234"")",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.013s,PASSED
+assert codigo == 403,,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.002s,PASSED
+"assert codigo == ""empresa_no_asignada""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+"assert !(token) : ""No debe emitirse token para una empresa no asignada""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.004s,PASSED
+"markPassed(""TC03: cuenta de la Empresa A rechazada al pedir el RUC de la Empresa B"")",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.004s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC04_TokenAusenteOManipulado,,Las rutas protegidas rechazan solicitudes sin token y con un token manipulado.,seguridad,01-12-2026 03:03:43,01-12-2026 03:03:43,0.251s,PASSED
+"sinToken = seguridad.ApiCliente.llamar(""GET"", ""/planillas"", null, null)",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.022s,PASSED
+assert codigo == 401,,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+"assert codigo == ""no_autorizado""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.006s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.019s,PASSED
+"manipulado = seguridad.ApiCliente.llamar(""GET"", ""/planillas"", token + ""x"", null)",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.019s,PASSED
+assert codigo == 401,,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.004s,PASSED
+"assert codigo == ""no_autorizado""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+"markPassed(""TC04: rutas protegidas rechazan token ausente y token manipulado"")",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.004s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC05_AislamientoEntreEmpresas,,La Empresa B no puede leer ni modificar una serie de la Empresa A (aislamiento multiempresa).,seguridad,01-12-2026 03:03:43,01-12-2026 03:03:43,0.611s,PASSED
+contexto = seguridad.ApiCliente.asegurarSerieA(),,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.140s,PASSED
+"assert empresaRuc == ""155123456-2-2020""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.005s,PASSED
+"assert serie : ""No se obtuvo una serie de la Empresa A""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.004s,PASSED
+"assert intento : ""No se obtuvo un intento de la Empresa A""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.006s,PASSED
+"tokenB = seguridad.ApiCliente.login(""155987654-1-2021"", ""empresa.dos"")",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.026s,PASSED
+"lectura = seguridad.ApiCliente.llamar(""GET"", ""/planillas/"" + serie, tokenB, null)",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.013s,PASSED
+"assert codigo in [403, 404]",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.006s,PASSED
+"assert codigo == ""no_encontrado""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.004s,PASSED
+"cargas = seguridad.ApiCliente.llamar(""GET"", ""/cargas"", tokenB, null)",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.015s,PASSED
+assert codigo == 200,,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+"assert json instanceof java.util.List : ""La bandeja de cargas no es una lista""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+"assert json.every({ -> ... }) : ""La bandeja de la Empresa B incluye una serie de la Empresa A""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.014s,PASSED
+"escritura = seguridad.ApiCliente.llamar(""POST"", ""/planillas/"" + serie + ""/enviar-operador"", tokenB, JsonOutput.toJson([""intentoId"":intento]))",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.016s,PASSED
+assert codigo == 404,,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.002s,PASSED
+"assert codigo == ""no_encontrado""",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+"markPassed(""TC05: la Empresa B no puede leer ni modificar series de la Empresa A"")",,,,01-12-2026 03:03:43,01-12-2026 03:03:43,0.003s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC06_RolInsuficiente,,Un usuario con rol OPERADOR no puede cargar planillas.,seguridad,01-12-2026 03:03:43,01-12-2026 03:03:44,0.289s,PASSED
+"tokenOperador = seguridad.ApiCliente.login(""155123456-2-2020"", ""operador"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.011s,PASSED
+"respuesta = seguridad.ApiCliente.subirPlanilla(tokenOperador, seguridad.ApiCliente.rutaPlanilla(), ""2026-10"", ""Regular"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.099s,PASSED
+assert codigo == 403,,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.002s,PASSED
+"assert codigo == ""sin_permiso""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.003s,PASSED
+"markPassed(""TC06: el rol OPERADOR no puede cargar planillas (403 sin_permiso)"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.003s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC07_CargaSinArchivo,,La carga sin archivo se rechaza con un error de validación claro.,seguridad,01-12-2026 03:03:44,01-12-2026 03:03:44,0.209s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.013s,PASSED
+"respuesta = seguridad.ApiCliente.subirSinArchivo(token, ""2026-10"", ""Regular"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.019s,PASSED
+assert codigo == 400,,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.002s,PASSED
+"assert codigo == ""solicitud_invalida""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.003s,PASSED
+"assert mensaje.contains(""archivo"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.004s,PASSED
+"markPassed(""TC07: la carga sin archivo se rechaza con 400 solicitud_invalida"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.003s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC08_CabecerasSeguridad,,La API responde con las cabeceras de seguridad de Helmet.,seguridad,01-12-2026 03:03:44,01-12-2026 03:03:44,0.291s,PASSED
+"respuesta = seguridad.ApiCliente.llamar(""GET"", ""/salud"", null, null)",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.020s,PASSED
+assert codigo == 200,,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.006s,PASSED
+cabeceras = cabeceras,,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.007s,PASSED
+"assert cabeceras[""x-content-type-options""] == ""nosniff""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.017s,PASSED
+"assert cabeceras[""x-frame-options""] == ""SAMEORIGIN""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.007s,PASSED
+"assert cabeceras[""content-security-policy""].contains(""default-src 'self'"") : ""Falta o es débil la Content-Security-Policy""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.004s,PASSED
+"assert cabeceras[""strict-transport-security""].contains(""max-age=31536000"") : ""Falta o es débil HSTS""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.010s,PASSED
+"assert !(cabeceras.containsKey(""x-powered-by"")) : ""La API revela X-Powered-By""",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.007s,PASSED
+"markPassed(""TC08: CSP, HSTS, nosniff, X-Frame-Options y sin X-Powered-By"")",,,,01-12-2026 03:03:44,01-12-2026 03:03:44,0.011s,PASSED
+,,,,,,,
+Test Cases/Bloque4/TC09_CORSRestringido,,CORS solo autoriza el origen del portal y no refleja orígenes desconocidos.,seguridad,01-12-2026 03:03:44,01-12-2026 03:03:45,0.456s,PASSED
+"malo = seguridad.ApiCliente.llamarConOrigen(""GET"", ""/salud"", ""https://evil.example"")",,,,01-12-2026 03:03:45,01-12-2026 03:03:45,0.028s,PASSED
+assert codigo == 200,,,,01-12-2026 03:03:45,01-12-2026 03:03:45,0.007s,PASSED
+"assert !(cabeceras.containsKey(""access-control-allow-origin"")) : ""La API reflejó un origen no permitido""",,,,01-12-2026 03:03:45,01-12-2026 03:03:45,0.013s,PASSED
+"bueno = seguridad.ApiCliente.llamarConOrigen(""GET"", ""/salud"", ""http://localhost:5173"")",,,,01-12-2026 03:03:45,01-12-2026 03:03:45,0.030s,PASSED
+"assert cabeceras[""access-control-allow-origin""] == ""http://localhost:5173""",,,,01-12-2026 03:03:45,01-12-2026 03:03:45,0.002s,PASSED
+"markPassed(""TC09: CORS autoriza solo el portal y no refleja orígenes desconocidos"")",,,,01-12-2026 03:03:45,01-12-2026 03:03:45,0.008s,PASSED

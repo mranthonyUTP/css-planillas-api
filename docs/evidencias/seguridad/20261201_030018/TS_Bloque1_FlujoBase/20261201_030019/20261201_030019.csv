@@ -1,0 +1,75 @@
+Suite/Test/Step Name,Browser,Description,Tag,Start time,End time,Duration,Status
+TS_Bloque1_FlujoBase,,"Bloque 1 - Flujo base (HU-05, HU-06, HU-12). Requiere la API con RATE_LIMIT_MAX=500.",,01-12-2026 03:00:33,01-12-2026 03:00:38,4.667s,PASSED
+,,,,,,,
+Test Cases/Bloque1/TC11_CargaConErroresFormato,,"HU-05 y HU-06: una planilla con errores de formato se valida, queda no válida y reporta cada error por fila, campo, valor, problema y solución.",flujo-base,01-12-2026 03:00:34,01-12-2026 03:00:37,2.958s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:00:35,01-12-2026 03:00:36,1.550s,PASSED
+"respuesta = flujo.FlujoBase.subir(token, ""planilla_con_errores.csv"", ""2026-10"")",,,,01-12-2026 03:00:36,01-12-2026 03:00:37,0.224s,PASSED
+assert codigo == 200,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+r = json,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+"assert valida == false : ""Una planilla con errores no puede quedar válida""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+"assert estructuraValida == true : ""Las columnas están completas; el problema son los valores""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+assert filas == 5,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.002s,PASSED
+assert filasConError == 4,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+assert errores.size() == 5,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.005s,PASSED
+"assert errores.every({ -> ... }) : ""Cada error debe traer fila, campo, valor, problema y solución""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.020s,PASSED
+cedula = errores.find({ -> ... }),,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.010s,PASSED
+"assert valor == ""8-1234-""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+salario = errores.find({ -> ... }),,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.008s,PASSED
+"assert valor == ""B/. 1100""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+errores.each({ -> ... }),,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.024s,PASSED
+"markPassed(""TC11: la planilla con errores queda no válida, con 5 errores en 4 filas y su solución"")",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.026s,PASSED
+,,,,,,,
+Test Cases/Bloque1/TC12_ColumnasFaltantes,,HU-05 y HU-06: un archivo sin las columnas obligatorias se marca con estructura inválida y lista cada columna ausente.,flujo-base,01-12-2026 03:00:37,01-12-2026 03:00:37,0.251s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.030s,PASSED
+"respuesta = flujo.FlujoBase.subir(token, ""planilla_columnas_faltantes.csv"", ""2026-10"")",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.015s,PASSED
+assert codigo == 200,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.005s,PASSED
+r = json,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+"assert estructuraValida == false : ""Faltan columnas: la estructura no puede quedar válida""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+"assert valida == false : ""Un archivo sin columnas obligatorias no puede quedar válido""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+ausentes = campo,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.009s,PASSED
+"assert ausentes.containsAll([""Salario devengado"", ""Días laborados"", ""Código de ocupación""])",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.007s,PASSED
+markPassed(TC12: estructura inválida con columnas ausentes $ausentes),,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+,,,,,,,
+Test Cases/Bloque1/TC13_EnvioBloqueadoConErrores,,HU-12: una planilla con errores no se puede enviar al operador (409) y queda sin enviar.,flujo-base,01-12-2026 03:00:37,01-12-2026 03:00:37,0.294s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.026s,PASSED
+"carga = flujo.FlujoBase.subir(token, ""planilla_con_errores.csv"", ""2026-10"")",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.022s,PASSED
+assert codigo == 200 && valida == false,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.002s,PASSED
+"envio = flujo.FlujoBase.enviarOperador(token, serieId, id)",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.038s,PASSED
+assert codigo == 409,,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.002s,PASSED
+"assert codigo == ""intento_no_valido""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.003s,PASSED
+"detalle = seguridad.ApiCliente.llamar(""GET"", ""/planillas/"" + serieId, token, null)",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.023s,PASSED
+"assert estado == ""SIN_ENVIAR""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+"assert estado == ""FORMATO_INVALIDO""",,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.004s,PASSED
+markPassed(TC13: envío bloqueado (409 $envio.json?.mensaje); la planilla sigue SIN_ENVIAR),,,,01-12-2026 03:00:37,01-12-2026 03:00:37,0.005s,PASSED
+,,,,,,,
+Test Cases/Bloque1/TC14_CargaValida,,"HU-05: una planilla correcta se valida sin errores, con 5 filas y el total de salarios.",flujo-base,01-12-2026 03:00:37,01-12-2026 03:00:38,0.238s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.009s,PASSED
+"respuesta = flujo.FlujoBase.subir(token, ""planilla_correcta.csv"", ""2026-10"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.014s,PASSED
+assert codigo == 200,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.001s,PASSED
+r = json,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.003s,PASSED
+assert valida == true,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+"assert estructuraValida == true : ""La estructura debía ser válida""",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+assert errores.isEmpty(),,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+assert filas == 5 && filasConError == 0,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+assert totalSalarios == 5680.5,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+"assert serieId && id : ""La API debía devolver la serie y el intento creados""",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+"markPassed(""TC14: carga válida, 5 filas sin errores y total de salarios B/. 5,680.50"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.005s,PASSED
+,,,,,,,
+Test Cases/Bloque1/TC15_EnvioPlanillaValida,,HU-12: una planilla válida se envía al operador y queda pendiente de revisión.,flujo-base,01-12-2026 03:00:38,01-12-2026 03:00:38,0.159s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.010s,PASSED
+"carga = flujo.FlujoBase.subir(token, ""planilla_correcta.csv"", ""2026-10"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.011s,PASSED
+assert codigo == 200 && valida == true,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+"envio = flujo.FlujoBase.enviarOperador(token, serieId, id)",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.011s,PASSED
+assert codigo == 200,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.003s,PASSED
+"assert estado == ""PENDIENTE""",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.003s,PASSED
+"markPassed(""TC15: la planilla válida se envió y quedó PENDIENTE para el operador"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.003s,PASSED
+,,,,,,,
+Test Cases/Bloque1/TC16_ArchivoYPeriodoRechazados,,HU-05: la API rechaza con 400 un archivo que no es .xlsx ni .csv y un período mal escrito.,flujo-base,01-12-2026 03:00:38,01-12-2026 03:00:38,0.153s,PASSED
+"token = seguridad.ApiCliente.login(""155123456-2-2020"", ""ana.contabilidad"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.008s,PASSED
+"pdf = flujo.FlujoBase.subir(token, ""planilla_formato_no_admitido.pdf"", ""2026-10"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.009s,PASSED
+assert codigo == 400,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+"assert mensaje.contains(""Formato no admitido"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.003s,PASSED
+"periodo = flujo.FlujoBase.subir(token, ""planilla_correcta.csv"", ""2026-13"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.009s,PASSED
+assert codigo == 400,,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.001s,PASSED
+"assert mensaje.contains(""AAAA-MM"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED
+"markPassed(""TC16: archivo PDF y período 2026-13 rechazados con 400"")",,,,01-12-2026 03:00:38,01-12-2026 03:00:38,0.002s,PASSED

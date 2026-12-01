@@ -84,3 +84,18 @@ Ninguno. Si aparecen en una ejecución futura, cada uno se corrige o se acepta c
 justificación escrita en este documento antes del cierre del sprint. Las reglas
 desactivadas del escáner (`DomXssScanRule`, Log4Shell sin OAST) quedan anotadas
 como límite del procedimiento, no como ausencia de riesgo.
+
+
+### Corrida del 1 de diciembre de 2026 (código final del Sprint 10, commit f8473cd)
+
+ZAP 2.17.1, escaneo activo autenticado con openapi.yaml: 3.133 peticiones.
+Resultado: 0 alertas altas, 1 media, 0 bajas.
+Informe: docs/evidencias/zap/sprint10-zap-informe.html
+
+- Format String Error (30002), 3 instancias en POST /planillas/validar
+  (multipart: archivo, referencia, periodo, tipo, serieId): ZAP lo infiere porque
+  se cerró la conexión, sin evidencia en la respuesta. Al repetir las mismas cargas
+  con curl en cada campo, la API respondió 400 (periodo, tipo, serieId) o 200
+  (referencia, nombre del archivo) y siguió en línea. Node no interpreta cadenas de
+  formato. Se clasifica como falso positivo.
+- HTTP Only Site ya no aparece en esta corrida.

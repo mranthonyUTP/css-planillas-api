@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>HU-05 y HU-06: un archivo sin las columnas obligatorias se marca con estructura inválida y lista cada columna ausente.</description>
+   <name>TC12_ColumnasFaltantes</name>
+   <tag>flujo-base</tag>
+   <comment>Requiere la API en marcha con RATE_LIMIT_MAX=500.</comment>
+   <testCaseGuid>9812c064-5505-4c3e-89e3-b1a595e92248</testCaseGuid>
+</TestCaseEntity>
