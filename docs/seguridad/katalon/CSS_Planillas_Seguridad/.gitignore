@@ -7,3 +7,5 @@ settings/
 .classpath
 .project
 *.log
+.cache/
+console.properties
