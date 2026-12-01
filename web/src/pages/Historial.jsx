@@ -135,8 +135,14 @@ export default function Historial() {
   }, [periodo, tipo, estado, buscar, empresaActiva?.ruc, recarga]);
 
   const deEmpresa = useMemo(
-    () => (series ?? []).filter((s) => s.empresaRuc === empresaActiva?.ruc),
-    [series, empresaActiva?.ruc],
+    () =>
+      (series ?? []).filter(
+        (s) =>
+          s.empresaRuc === empresaActiva?.ruc &&
+          // El operador solo ve lo que el elaborador ya le envió, igual que en su bandeja.
+          (sesion.rol !== 'OPERADOR' || (s.revisionInterna?.estado && s.revisionInterna.estado !== 'SIN_ENVIAR')),
+      ),
+    [series, empresaActiva?.ruc, sesion.rol],
   );
   const periodos = useMemo(() => [...new Set(deEmpresa.map((s) => s.periodo))].sort().reverse(), [deEmpresa]);
   const visibles = deEmpresa.filter(
@@ -267,7 +273,9 @@ export default function Historial() {
                   <td colSpan={6} className="celda-vacia">
                     {deEmpresa.length
                       ? 'No hay registros con esos filtros.'
-                      : 'Todavía no hay planillas para esta empresa.'}
+                      : sesion.rol === 'OPERADOR'
+                        ? 'Aún no hay planillas enviadas al operador.'
+                        : 'Todavía no hay planillas para esta empresa.'}
                   </td>
                 </tr>
               )}
