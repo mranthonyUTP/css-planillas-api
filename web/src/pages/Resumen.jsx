@@ -268,7 +268,7 @@ export default function Resumen() {
               <div>
                 <dt>Seguro Educativo (1.25 % emp. + 1.50 % pat.)</dt>
                 <dd className="mono">
-                  {balboas(cuotas.seEmpleado)} / {balboas(cuotas.sePatronal)}
+                  {balboasDeduccion(cuotas.seEmpleado)} / {balboas(cuotas.sePatronal)}
                 </dd>
               </div>
               <div>
