@@ -45,8 +45,8 @@ solo ve los datos de su RUC. Con `AUTH_MODE=oidc` + `OIDC_ISSUER` la API valida 
 - Variables de entorno en `api/.env.example`. Sin `DATABASE_URL` usa almacenamiento en memoria.
 - Esquema SQL en `api/src/store/esquema.sql` (se aplica al iniciar). Idempotencia garantizada por restricciones
   `UNIQUE (empresa_ruc, idempotency_key)` y `UNIQUE (validacion_id)`.
-- Las reglas viven en `api/src/validacion/reglas.js`. `web/src/validacion/reglas.js` es una copia para el modo
-  simulado: **si cambias una regla, cambia ambas**.
+- Las reglas viven en `shared/reglas.js`, compartido por la API y el modo simulado del portal;
+  `web/src/validacion/reglas.js` solo lo reexporta.
 - HU-14: `REGLAS_DESACTIVADAS=codigo_ocupacion,...` apaga reglas por columna (ids en `IDS_REGLAS`). Solo afecta a la API; el modo simulado del portal no tiene flags.
 - HU-17: `src/metricas.js` (contadores en memoria), `src/alertas.js` (umbrales `ALERTA_*`, webhook opcional) y `monitoreo.yml` (pruebas de humo cada 15 min).
 - Pruebas: `node --test` con `fetch` nativo contra la app levantada en un puerto libre (sin Supertest).

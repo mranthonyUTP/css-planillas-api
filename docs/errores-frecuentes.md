@@ -1,7 +1,7 @@
 # HU-01: errores frecuentes en las planillas
 
 **Objetivo:** priorizar qué validar primero. Cada error de esta lista tiene una regla en
-`api/src/validacion/reglas.js` y una prueba en `api/test/reglas.test.js` (HU-09).
+`shared/reglas.js` y una prueba en `api/test/reglas.test.js` (HU-09).
 
 > **Pendiente de confirmar.** La lista se armó con la estructura típica de una planilla de nómina y los errores
 > más comunes al prepararla a mano o exportarla de un sistema contable. Antes de producción hay que contrastarla

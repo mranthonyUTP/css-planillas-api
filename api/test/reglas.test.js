@@ -2,10 +2,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leerCsv } from '../src/validacion/lector.js';
-import { validarPlanilla, validarRegistro } from '../src/validacion/reglas.js';
+import { validarPlanilla, validarRegistro } from '../../shared/reglas.js';
+import { COLUMNAS_SIPE } from '../../shared/planillas.js';
 import { reglasActivas } from '../src/validacion/flags.js';
 
-const valido = { cedula: '8-123-456', nombre: 'María Ríos', salario: '1250.00', dias_laborados: '30', codigo_ocupacion: '2411' };
+const valido = {
+  cedula: '8-123-456',
+  nombre: 'María Ríos',
+  salario: '1250.00',
+  dias_laborados: '30',
+  codigo_ocupacion: '2411',
+};
 
 test('un registro correcto no tiene errores', () => {
   assert.deepEqual(validarRegistro(valido, 2), []);
@@ -30,7 +37,8 @@ test('rechaza más de 31 días laborados', () => {
 
 test('ajusta los días laborados a la duración del período', () => {
   const csv = (dias) => `Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,${dias},2411`;
-  const dias = (periodo, valor) => validarPlanilla(leerCsv(csv(valor)), undefined, { periodo }).errores.some((e) => e.campo === 'Días laborados');
+  const dias = (periodo, valor) =>
+    validarPlanilla(leerCsv(csv(valor)), undefined, { periodo }).errores.some((e) => e.campo === 'Días laborados');
   assert.equal(dias('2027-02', 30), true);
   assert.equal(dias('2027-02', 28), false);
   assert.equal(dias('2028-02', 29), false);
@@ -55,7 +63,8 @@ test('reporta columnas faltantes en el encabezado', () => {
 });
 
 test('numera las filas como en Excel y suma salarios', () => {
-  const csv = 'Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,30,2411\n8-1-1,"Ríos, Luis",200,40,2411';
+  const csv =
+    'Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,30,2411\n8-1-1,"Ríos, Luis",200,40,2411';
   const resultado = validarPlanilla(leerCsv(csv));
   assert.equal(resultado.filas, 2);
   assert.equal(resultado.filasConError, 1);
@@ -72,14 +81,31 @@ test('una regla desactivada no reporta errores y las demás siguen activas', () 
   const activas = reglasActivas(['codigo_ocupacion']);
   const registro = { ...valido, codigo_ocupacion: 'X99', dias_laborados: '40' };
   const errores = validarRegistro(registro, 2, activas);
-  assert.deepEqual(errores.map((e) => e.campo), ['Días laborados']);
+  assert.deepEqual(
+    errores.map((e) => e.campo),
+    ['Días laborados'],
+  );
 });
 
 test('reglasActivas rechaza ids desconocidos', () => {
   assert.throws(() => reglasActivas(['no_existe']), /desconocidas: no_existe/);
 });
 
+test('HU-14: los flags gobiernan también el formato de 25 columnas', () => {
+  const encabezados = [...COLUMNAS_SIPE];
+  const registros = [{ tipo_documento: 'Cédula', numero_documento: '', nombre: '', sueldo: '' }];
+  const todas = validarPlanilla({ encabezados, registros });
+  const campos = new Set(todas.errores.map((e) => e.campoId));
+  for (const id of ['numero_documento', 'nombre', 'sueldo']) assert.ok(campos.has(id), id);
+
+  const resultado = validarPlanilla({ encabezados, registros }, reglasActivas(['cedula', 'nombre', 'salario']));
+  assert.equal(resultado.errores.length, 0);
+});
+
 test('HU-24: rechaza salario mayor que 0 cuando dias_laborados es 0', () => {
   const errores = validarRegistro({ ...valido, salario: '850.00', dias_laborados: '0' }, 2);
-  assert.equal(errores.some((e) => e.campo === 'Días laborados'), true);
+  assert.equal(
+    errores.some((e) => e.campo === 'Días laborados'),
+    true,
+  );
 });
