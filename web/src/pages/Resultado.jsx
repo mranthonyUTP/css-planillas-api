@@ -8,7 +8,7 @@ import ComparacionPeriodo from '../components/ComparacionPeriodo.jsx';
 import { Alerta, Check, Descargar, Subir } from '../components/Iconos.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { balboas, escaparCsv, nombrePeriodo } from '../formato.js';
+import { balboas, balboasDeduccion, escaparCsv, nombrePeriodo } from '../formato.js';
 import { RUBROS, calcularCuotasPlanilla, calcularCuotasTrabajador } from '../../../shared/planillas.js';
 import { construirCsvSipe, nombreArchivoSipe } from '../exportar.js';
 
@@ -138,19 +138,19 @@ function CuotasTrabajadorDetalle({ trabajador, periodo }) {
         <div className="rubro">
           <div className="rubro-linea">
             <span className="rubro-nombre">SS Empleado (9.75 %)</span>
-            <span className="rubro-valor mono">−{balboas(c.ssEmpleado)}</span>
+            <span className="rubro-valor mono">{balboasDeduccion(c.ssEmpleado)}</span>
           </div>
         </div>
         <div className="rubro">
           <div className="rubro-linea">
             <span className="rubro-nombre">Seguro Educativo Emp. (1.25 %)</span>
-            <span className="rubro-valor mono">−{balboas(c.seEmpleado)}</span>
+            <span className="rubro-valor mono">{balboasDeduccion(c.seEmpleado)}</span>
           </div>
         </div>
         <div className="rubro">
           <div className="rubro-linea">
             <span className="rubro-nombre">ISR declarado</span>
-            <span className="rubro-valor mono">−{balboas(c.isrDeclarado)}</span>
+            <span className="rubro-valor mono">{balboasDeduccion(c.isrDeclarado)}</span>
           </div>
         </div>
         <div className="rubro">

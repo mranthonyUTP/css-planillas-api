@@ -49,6 +49,10 @@ export function balboas(monto) {
   if (monto === '' || monto == null || !Number.isFinite(Number(monto))) return '—';
   return `B/. ${new Intl.NumberFormat('es-PA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(monto))}`;
 }
+export function balboasDeduccion(monto) {
+  const valor = Number(monto);
+  return balboas(Number.isFinite(valor) && valor > 0 ? -valor : valor);
+}
 export const nombreRol = (rol) => (rol === 'OPERADOR' ? 'Operador' : 'Responsable de planillas');
 export const nombreEstado = (estado) =>
   ({
