@@ -19,6 +19,7 @@
     "ejemplo:integrar": "node scripts/cliente-integracion.js"
   },
   "dependencies": {
+    "compression": "^1.8.2",
     "cors": "^2.8.6",
     "csv-parse": "^7.0.3",
     "exceljs": "^4.4.0",

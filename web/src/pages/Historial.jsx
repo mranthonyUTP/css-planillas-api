@@ -100,7 +100,7 @@ export default function Historial() {
   const [buscar, setBuscar] = useState('');
   const [abiertos, setAbiertos] = useState(() => new Set());
   const [mostradas, setMostradas] = useState(20);
-  const titulo = 'Mis planillas';
+  const titulo = sesion.rol === 'OPERADOR' ? 'Planillas enviadas' : 'Mis planillas';
   const alternarIntentos = (id) =>
     setAbiertos((antes) => {
       const nuevo = new Set(antes);
@@ -166,7 +166,11 @@ export default function Historial() {
       <div className="cabecera-pagina">
         <div>
           <h1 className="titulo">{titulo}</h1>
-          <p className="subtitulo">Consulta el formato, los contrastes y los intentos de tus planillas.</p>
+          <p className="subtitulo">
+            {sesion.rol === 'OPERADOR'
+              ? 'Consulta las planillas que el elaborador envió a revisión y sus intentos.'
+              : 'Consulta el formato, los contrastes y los intentos de tus planillas.'}
+          </p>
         </div>
         <div className="acciones-cabecera">
           <button type="button" className="boton boton-secundario" onClick={() => setRecarga((n) => n + 1)}>

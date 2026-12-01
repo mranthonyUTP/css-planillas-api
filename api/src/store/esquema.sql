@@ -97,3 +97,15 @@ CREATE TABLE IF NOT EXISTS cargas_idempotencia (
 
 -- La huella del contenido evita devolver un intento distinto al reintentar con la misma clave.
 ALTER TABLE cargas_idempotencia ADD COLUMN IF NOT EXISTS huella text;
+
+-- El archivo original de cada intento se conserva para consultarlo desde el detalle.
+-- Se guarda aparte del snapshot para no cargarlo en los listados.
+CREATE TABLE IF NOT EXISTS planilla_archivos (
+  intento_id  uuid PRIMARY KEY REFERENCES planilla_intentos(id) ON DELETE CASCADE,
+  empresa_ruc text NOT NULL,
+  nombre      text NOT NULL,
+  tipo        text NOT NULL,
+  tamano      integer NOT NULL,
+  contenido   bytea NOT NULL,
+  creado_en   timestamptz NOT NULL DEFAULT now()
+);

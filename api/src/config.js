@@ -25,6 +25,8 @@ export const config = {
   trustProxy: Number(env.TRUST_PROXY ?? 0),
   // Solicitudes permitidas por empresa (o IP) en cada ventana de un minuto.
   rateLimitMax: Number(env.RATE_LIMIT_MAX ?? 60),
+  // Intentos de inicio de sesión permitidos por IP en cada ventana de un minuto.
+  rateLimitLoginMax: Number(env.RATE_LIMIT_LOGIN_MAX ?? 10),
   // Límite del archivo de planilla.
   tamanoMaximoMb: Number(env.MAX_FILE_MB ?? 5),
   // HU-14: reglas desactivadas (ids separados por comas). Ejemplo: REGLAS_DESACTIVADAS=codigo_ocupacion
@@ -50,6 +52,8 @@ export function validarConfig() {
     throw new Error('MAX_FILE_MB debe ser un número mayor que 0.');
   if (!Number.isInteger(config.rateLimitMax) || config.rateLimitMax < 0)
     throw new Error('RATE_LIMIT_MAX debe ser un entero igual o mayor que 0.');
+  if (!Number.isInteger(config.rateLimitLoginMax) || config.rateLimitLoginMax < 0)
+    throw new Error('RATE_LIMIT_LOGIN_MAX debe ser un entero igual o mayor que 0.');
   if (!Number.isFinite(config.alertaTasaError) || config.alertaTasaError < 0 || config.alertaTasaError > 1)
     throw new Error('ALERTA_TASA_ERROR debe ser un número entre 0 y 1.');
   if (!Number.isInteger(config.alertaMinSolicitudes) || config.alertaMinSolicitudes < 0)

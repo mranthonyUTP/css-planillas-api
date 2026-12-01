@@ -9,7 +9,7 @@ export default function Marco({ children, conNavegacion = true, ancho = 'normal'
   const navegar = useNavigate();
   const { pathname } = useLocation();
   const enRevision = ['/revision', '/resultado'].some((r) => pathname.startsWith(r));
-  const nombreHistorial = 'Mis planillas';
+  const nombreHistorial = sesion?.rol === 'OPERADOR' ? 'Planillas enviadas' : 'Mis planillas';
   const salir = () => {
     cerrar();
     navegar('/ingresar');

@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import Marco from '../components/Marco.jsx';
 import Pasos from '../components/Pasos.jsx';
-import { Documento, Check, Alerta, Info, Subir, Descargar } from '../components/Iconos.jsx';
+import { Documento, Check, Alerta, Info, Subir, Descargar, Escudo } from '../components/Iconos.jsx';
 import Aviso from '../components/Aviso.jsx';
 import RevisionOperador from '../components/RevisionOperador.jsx';
+import BotonArchivoOriginal from '../components/BotonArchivoOriginal.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { balboas, balboasDeduccion, nombrePeriodo, fechaHora, nombreEstado } from '../formato.js';
+import { balboas, balboasDeduccion, conteo, nombrePeriodo, fechaHora, nombreEstado } from '../formato.js';
 import { estadoIntento } from '../../../shared/estado.js';
+import { revisionDeIntento } from '../../../shared/revision-operador.js';
 import { calcularCuotasPlanilla } from '../../../shared/planillas.js';
 import { huellaIntento } from '../../../shared/huella.js';
 
@@ -42,7 +44,7 @@ function imprimirComprobante(detalle, intento, cuotas, contraste, huella) {
   <tr><th>Período y tipo</th><td>${esc(nombrePeriodo(intento.periodo))} · ${esc(intento.tipo)}</td></tr>
   <tr><th>Archivo / Intento</th><td>${esc(intento.archivo)} · Intento #${intento.numero}</td></tr>
   <tr><th>Fecha de validación</th><td>${esc(fechaHora(intento.validadaEn))} · Usuario: ${esc(intento.usuario)}</td></tr>
-  <tr><th>Registros válidos</th><td>${intento.filas} trabajadores · 0 observaciones de formato</td></tr>
+  <tr><th>Registros válidos</th><td>${conteo(intento.filas)} trabajadores · 0 observaciones de formato</td></tr>
   <tr><th>Contraste de nómina</th><td>${contraste?.estado === 'realizado' ? `Realizado (${contraste.diferencias.length} diferencias)` : 'Sin referencia adjunta'}</td></tr>
   <tr><th>Estado de aprobación</th><td>${esc(estadoRev)}${rev?.usuario ? ` (${esc(rev.usuario)})` : ''}</td></tr>
   <tr><th>Huella SHA-256</th><td><span style="font-family:monospace;font-size:12px;overflow-wrap:anywhere">${esc(huella || 'No disponible')}</span></td></tr></table>
@@ -129,11 +131,29 @@ export default function Resumen() {
       <Marco>
         <Aviso tipo="error">{error || 'No encontramos este intento de la planilla.'}</Aviso>
         <Link className="boton boton-secundario" to="/historial">
-          Volver al historial
+          {sesion.rol === 'OPERADOR' ? 'Volver a planillas enviadas' : 'Volver al historial'}
         </Link>
       </Marco>
     );
   const actual = intento.id === detalle.ultimoIntentoId;
+  const revisionIntento = revisionDeIntento({ eventos: detalle.revisionesInternas }, intento.id);
+  const operador = sesion.rol === 'OPERADOR';
+  const tituloSiguiente =
+    revisionIntento.estado === 'AUTORIZADA'
+      ? 'Decisión registrada'
+      : revisionIntento.estado === 'DEVUELTA'
+        ? 'Devolución registrada'
+        : revisionIntento.estado === 'PENDIENTE'
+          ? 'Antes de decidir'
+          : 'Sin envío al operador';
+  const textoSiguiente = {
+    PENDIENTE:
+      'Revisa el archivo, el contraste y la liquidación referencial. Cuando termines, autoriza internamente o devuelve con un motivo desde la tarjeta de decisión.',
+    AUTORIZADA:
+      'La revisión interna de este intento ya fue autorizada. La tarjeta de decisión muestra quién la registró y cuándo; no hace falta decidir de nuevo.',
+    DEVUELTA:
+      'Este intento fue devuelto para corregir. El elaborador debe cargar un nuevo intento y enviarlo otra vez; la tarjeta de decisión conserva el motivo.',
+  }[revisionIntento.estado];
   const contraste = intento.contraste;
   const realizado = contraste?.estado === 'realizado';
   const diferencias = contraste?.diferencias.length ?? 0;
@@ -154,12 +174,14 @@ export default function Resumen() {
     <Marco>
       <div className="pila resumen-final">
         <div>
-          <h1 className="titulo">Resumen de la revisión</h1>
+          <h1 className="titulo">{sesion.rol === 'OPERADOR' ? 'Revisión de la planilla' : 'Resumen de la revisión'}</h1>
           <p className="subtitulo">
-            Consulta el resultado guardado, la liquidación referencial CSS y el estado de aprobación.
+            {sesion.rol === 'OPERADOR'
+              ? 'Verifica el resultado, el contraste y la liquidación antes de autorizar o devolver.'
+              : 'Consulta el resultado guardado, la liquidación referencial CSS y el estado de aprobación.'}
           </p>
         </div>
-        <Pasos actual={3} />
+        {sesion.rol !== 'OPERADOR' && <Pasos actual={3} />}
         {!actual && (
           <Aviso tipo="info">
             Este resumen corresponde a un intento anterior. Hay un intento más reciente en esta planilla.{' '}
@@ -198,7 +220,7 @@ export default function Resumen() {
           <div className="resumen-metricas">
             <div>
               <span>Registros del archivo</span>
-              <strong className="mono">{intento.filas}</strong>
+              <strong className="mono">{conteo(intento.filas)}</strong>
             </div>
             <div>
               <span>{intento.totalSalariosParcial ? 'Sueldos · suma parcial' : 'Sueldos declarados'}</span>
@@ -321,21 +343,24 @@ export default function Resumen() {
             </Link>
           </section>
         </div>
-        <section className="resumen-siguiente pila" aria-label="Siguiente acción">
+        <section className="resumen-siguiente pila" aria-label={operador ? tituloSiguiente : 'Siguiente acción'}>
           <div className="resumen-comprobacion-titulo">
-            <Subir size={23} />
-            <h2 className="titulo-tarjeta">Tu siguiente paso</h2>
+            {operador ? <Escudo size={23} /> : <Subir size={23} />}
+            <h2 className="titulo-tarjeta">{operador ? tituloSiguiente : 'Tu siguiente paso'}</h2>
           </div>
           <p>
-            {!intento.valida
-              ? 'Corrige las observaciones en el archivo original y carga otro intento de esta misma planilla.'
-              : contraste?.estado === 'no_comparable'
-                ? 'Revisa los conflictos de los archivos antes de repetir el contraste.'
-                : !realizado
-                  ? 'El formato se revisó y se estimaron las cuotas referenciales, pero no se contrastaron presencia y sueldo. Puedes cargar otro intento con una referencia del mismo período.'
-                  : diferencias
-                    ? 'Comprueba las diferencias en la nómina de origen. Si requieren corrección, carga otro intento; una diferencia puede tener una explicación válida.'
-                    : 'La presencia y los sueldos coinciden con la referencia. Comprueba que la referencia sea la adecuada: la coincidencia no certifica la exactitud de los datos.'}
+            {operador
+              ? (textoSiguiente ??
+                'Este intento todavía no fue enviado para autorización interna; el elaborador debe enviarlo primero.')
+              : !intento.valida
+                ? 'Corrige las observaciones en el archivo original y carga otro intento de esta misma planilla.'
+                : contraste?.estado === 'no_comparable'
+                  ? 'Revisa los conflictos de los archivos antes de repetir el contraste.'
+                  : !realizado
+                    ? 'El formato se revisó y se estimaron las cuotas referenciales, pero no se contrastaron presencia y sueldo. Puedes cargar otro intento con una referencia del mismo período.'
+                    : diferencias
+                      ? 'Comprueba las diferencias en la nómina de origen. Si requieren corrección, carga otro intento; una diferencia puede tener una explicación válida.'
+                      : 'La presencia y los sueldos coinciden con la referencia. Comprueba que la referencia sea la adecuada: la coincidencia no certifica la exactitud de los datos.'}
           </p>
           <details className="resumen-alcance">
             <summary>Alcance de este resultado</summary>
@@ -351,11 +376,12 @@ export default function Resumen() {
         <div className="acciones entre">
           <div className="acciones" style={{ marginTop: 0 }}>
             <Link className="boton boton-secundario" to={revision}>
-              Volver a los resultados
+              {sesion.rol === 'OPERADOR' ? 'Volver al archivo y los trabajadores' : 'Volver a los resultados'}
             </Link>
             <button type="button" className="boton boton-secundario" onClick={descargarComprobante}>
               <Descargar /> Imprimir comprobante
             </button>
+            <BotonArchivoOriginal serieId={serieId} intento={intento} />
           </div>
           <div className="acciones" style={{ marginTop: 0 }}>
             {actual && sesion.rol === 'ELABORADOR' && (
@@ -363,7 +389,10 @@ export default function Resumen() {
                 Cargar corrección
               </Link>
             )}
-            <Link className="boton boton-primario" to={sesion.rol === 'OPERADOR' ? '/bandeja' : '/historial'}>
+            <Link
+              className={`boton ${sesion.rol === 'OPERADOR' ? 'boton-secundario' : 'boton-primario'}`}
+              to={sesion.rol === 'OPERADOR' ? '/bandeja' : '/historial'}
+            >
               {sesion.rol === 'OPERADOR' ? 'Volver a revisiones recibidas' : 'Ir a mis planillas'}
             </Link>
           </div>

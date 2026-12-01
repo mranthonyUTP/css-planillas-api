@@ -330,6 +330,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /planillas/{id}/intentos/{intentoId}/archivo:
+    parameters:
+    - *id001
+    - name: intentoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: descargarArchivoIntento
+      description: Archivo original cargado en el intento, para empresas con acceso
+        a la planilla.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Archivo original en su formato de carga.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Solicitud inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Intento o archivo no encontrado en el ámbito permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /planillas/{id}/comparar:
     parameters:
     - *id001
