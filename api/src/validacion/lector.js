@@ -9,13 +9,18 @@ export function normalizarEncabezado(h) {
 }
 
 function construir(filas) {
-  const noVacias = filas.map((valores, indice) => ({ valores, numero: indice + 1 })).filter(({ valores }) => valores.some((v) => String(v ?? '').trim() !== ''));
+  const noVacias = filas
+    .map((valores, indice) => ({ valores, numero: indice + 1 }))
+    .filter(({ valores }) => valores.some((v) => String(v ?? '').trim() !== ''));
   if (noVacias.length === 0) return { encabezados: [], registros: [] };
   if (noVacias.length > 10001) throw solicitudInvalida('El archivo supera el límite técnico de 10 000 registros.');
   const encabezados = noVacias[0].valores.map(normalizarEncabezado);
   while (encabezados.at(-1) === '') encabezados.pop();
   if (encabezados.length > 100) throw solicitudInvalida('El archivo contiene demasiadas columnas.');
-  const registros = noVacias.slice(1).map(({ valores, numero }) => ({ ...Object.fromEntries(encabezados.map((h, i) => [h, String(valores[i] ?? '').trim()])), __fila: numero }));
+  const registros = noVacias.slice(1).map(({ valores, numero }) => ({
+    ...Object.fromEntries(encabezados.map((h, i) => [h, String(valores[i] ?? '').trim()])),
+    __fila: numero,
+  }));
   return { encabezados, registros, filaEncabezado: noVacias[0].numero };
 }
 
@@ -53,7 +58,8 @@ export async function leerXlsx(buffer) {
   }
   const hoja = libro.worksheets[0];
   if (!hoja) return { encabezados: [], registros: [] };
-  if (hoja.rowCount > 10001 || hoja.columnCount > 100) throw solicitudInvalida('El archivo supera el límite técnico de filas o columnas.');
+  if (hoja.rowCount > 10001 || hoja.columnCount > 100)
+    throw solicitudInvalida('El archivo supera el límite técnico de filas o columnas.');
   const filas = [];
   const columnas = hoja.columnCount;
   hoja.eachRow({ includeEmpty: true }, (fila) => {

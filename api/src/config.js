@@ -21,7 +21,10 @@ export const config = {
   // Límite del archivo de planilla.
   tamanoMaximoMb: Number(env.MAX_FILE_MB ?? 5),
   // HU-14: reglas desactivadas (ids separados por comas). Ejemplo: REGLAS_DESACTIVADAS=codigo_ocupacion
-  reglasDesactivadas: (env.REGLAS_DESACTIVADAS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  reglasDesactivadas: (env.REGLAS_DESACTIVADAS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   // HU-17: monitoreo y alertas.
   //  - METRICS_TOKEN: protege GET /metricas. Vacío: el endpoint queda deshabilitado (404).
   //  - ALERTA_*: umbrales sobre los últimos 5 minutos. ALERTA_WEBHOOK_URL es opcional (Slack/Discord).
@@ -35,7 +38,8 @@ export const config = {
 
 export function validarConfig() {
   if (!['local', 'oidc'].includes(config.authModo)) throw new Error('AUTH_MODE debe ser local u oidc.');
-  if (config.entorno === 'production' && config.authModo === 'local') throw new Error('El acceso local de demostración está deshabilitado en producción; configura OIDC.');
+  if (config.entorno === 'production' && config.authModo === 'local')
+    throw new Error('El acceso local de demostración está deshabilitado en producción; configura OIDC.');
   reglasActivas(config.reglasDesactivadas); // falla si hay un id desconocido
   if (config.authModo === 'oidc' && (!config.oidcIssuer || !config.oidcAudience)) {
     throw new Error('AUTH_MODE=oidc requiere OIDC_ISSUER y OIDC_AUDIENCE.');

@@ -1,5 +1,12 @@
 // Íconos de trazo, heredan el color del texto (currentColor).
-const base = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+const base = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+};
 
 export const Escudo = ({ size = 36 }) => (
   <svg width={size} height={size * 1.1} viewBox="0 0 40 44" {...base}>

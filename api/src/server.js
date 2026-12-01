@@ -17,9 +17,16 @@ const vigilante = crearVigilante({
   metricas,
   logger,
   webhookUrl: config.alertaWebhookUrl,
-  umbrales: { tasaError: config.alertaTasaError, latenciaMs: config.alertaLatenciaMs, minSolicitudes: config.alertaMinSolicitudes },
+  umbrales: {
+    tasaError: config.alertaTasaError,
+    latenciaMs: config.alertaLatenciaMs,
+    minSolicitudes: config.alertaMinSolicitudes,
+  },
 });
-const temporizador = setInterval(() => vigilante.revisar().catch((err) => logger.error({ err }, 'Falló la revisión de alertas')), 60_000);
+const temporizador = setInterval(
+  () => vigilante.revisar().catch((err) => logger.error({ err }, 'Falló la revisión de alertas')),
+  60_000,
+);
 temporizador.unref();
 
 const servidor = app.listen(config.puerto, () => {

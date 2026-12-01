@@ -9,20 +9,31 @@ import { crearStoreMemoria } from '../src/store/memoria.js';
 
 const METODOS = ['get', 'post', 'put', 'patch', 'delete'];
 const RUTAS = [
-  '/salud', '/metricas', '/auth/login', '/reglas', '/planillas', '/planillas/validar',
-  '/planillas/{id}', '/planillas/{id}/comparar', '/planillas/{id}/periodo-anterior', '/cargas',
-  '/planillas/{id}/enviar-operador', '/planillas/{id}/decision-operador',
+  '/salud',
+  '/metricas',
+  '/auth/login',
+  '/reglas',
+  '/planillas',
+  '/planillas/validar',
+  '/planillas/{id}',
+  '/planillas/{id}/comparar',
+  '/planillas/{id}/periodo-anterior',
+  '/cargas',
+  '/planillas/{id}/enviar-operador',
+  '/planillas/{id}/decision-operador',
 ];
 const spec = parse(await readFile(new URL('../openapi.yaml', import.meta.url), 'utf8'));
 const operaciones = Object.entries(spec.paths).flatMap(([ruta, item]) =>
-  METODOS.filter((metodo) => item[metodo]).map((metodo) => ({ ruta, metodo, ...item[metodo] })));
+  METODOS.filter((metodo) => item[metodo]).map((metodo) => ({ ruta, metodo, ...item[metodo] })),
+);
 const usaBearer = (op) => op.security?.some((esquema) => esquema.bearerAuth);
 
 describe('Contrato OpenAPI', () => {
   test('documenta exactamente las rutas publicadas por la API', async () => {
     assert.match(spec.openapi, /^3\.1\./);
     assert.deepEqual(Object.keys(spec.paths).sort(), [...RUTAS].sort());
-    const store = await crearStoreMemoria(), app = crearApp({ store });
+    const store = await crearStoreMemoria(),
+      app = crearApp({ store });
     const montadas = new Set();
     for (const capa of app.router.stack) {
       if (!capa.route) continue;
@@ -39,8 +50,14 @@ describe('Contrato OpenAPI', () => {
     assert.equal(new Set(ids).size, ids.length);
     for (const op of operaciones) {
       const codigos = Object.keys(op.responses);
-      assert.ok(codigos.some((codigo) => codigo.startsWith('2')), `${op.operationId} no documenta una respuesta exitosa.`);
-      assert.ok(codigos.every((codigo) => op.responses[codigo].description), `${op.operationId} tiene una respuesta sin descripción.`);
+      assert.ok(
+        codigos.some((codigo) => codigo.startsWith('2')),
+        `${op.operationId} no documenta una respuesta exitosa.`,
+      );
+      assert.ok(
+        codigos.every((codigo) => op.responses[codigo].description),
+        `${op.operationId} tiene una respuesta sin descripción.`,
+      );
       if (usaBearer(op)) assert.ok(op.responses['401'], `${op.operationId} no documenta el 401.`);
     }
   });
@@ -66,11 +83,20 @@ describe('Contrato en ejecución', () => {
     await new Promise((resolve) => servidor.once('listening', resolve));
     base = `http://127.0.0.1:${servidor.address().port}`;
   });
-  after(async () => { await new Promise((resolve) => servidor.close(resolve)); await store.cerrar(); });
+  after(async () => {
+    await new Promise((resolve) => servidor.close(resolve));
+    await store.cerrar();
+  });
 
   test('cada operación documentada responde con un estado y formato declarados', async () => {
     const ruc = `contrato-${randomUUID()}`;
-    const token = await emitirToken({ ruc, usuario: 'contrato', empresa: ruc, roles: ['ELABORADOR'], empresas: [{ ruc, nombre: ruc }] });
+    const token = await emitirToken({
+      ruc,
+      usuario: 'contrato',
+      empresa: ruc,
+      roles: ['ELABORADOR'],
+      empresas: [{ ruc, nombre: ruc }],
+    });
     for (const op of operaciones) {
       const cabeceras = {};
       if (usaBearer(op)) cabeceras.Authorization = `Bearer ${token}`;
@@ -87,12 +113,15 @@ describe('Contrato en ejecución', () => {
       const ruta = op.ruta.replace('{id}', randomUUID());
       const respuesta = await fetch(`${base}${ruta}`, solicitud);
       const tipo = respuesta.headers.get('content-type') ?? '';
-      assert.ok(Object.hasOwn(op.responses, String(respuesta.status)),
-        `${op.operationId} respondió ${respuesta.status}, no documentado.`);
+      assert.ok(
+        Object.hasOwn(op.responses, String(respuesta.status)),
+        `${op.operationId} respondió ${respuesta.status}, no documentado.`,
+      );
       assert.match(tipo, /application\/json|text\/plain/, `${op.operationId} no respondió JSON ni texto.`);
       if (tipo.includes('application/json')) {
         const cuerpo = await respuesta.json();
-        if (respuesta.status >= 400) assert.equal(typeof cuerpo.mensaje, 'string', `${op.operationId} no devolvió el error documentado.`);
+        if (respuesta.status >= 400)
+          assert.equal(typeof cuerpo.mensaje, 'string', `${op.operationId} no devolvió el error documentado.`);
       } else {
         await respuesta.arrayBuffer();
       }

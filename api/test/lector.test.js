@@ -10,7 +10,13 @@ test('conserva tildes y eñes en un CSV UTF-8', () => {
 });
 
 test('reintenta en Latin-1 cuando el CSV viene de Excel en Windows', () => {
-  const fila = Buffer.concat([Buffer.from('8-1,Mar'), Buffer.from([0xED, 0x61]), Buffer.from(' Pe'), Buffer.from([0xF1, 0x61]), Buffer.from(',1000,30,2411\n')]);
+  const fila = Buffer.concat([
+    Buffer.from('8-1,Mar'),
+    Buffer.from([0xed, 0x61]),
+    Buffer.from(' Pe'),
+    Buffer.from([0xf1, 0x61]),
+    Buffer.from(',1000,30,2411\n'),
+  ]);
   const { registros } = leerCsv(Buffer.concat([Buffer.from(encabezado), fila]));
   assert.equal(registros[0].nombre, 'María Peña');
 });
