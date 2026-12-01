@@ -14,11 +14,19 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@v4
+      - name: Revisar si staging está configurado
+        id: staging
+        run: echo "activo=${{ vars.STAGING_API_URL != '' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.staging.outputs.activo == 'true'
         with:
           node-version: 20
       - name: Pruebas de humo contra staging
+        if: steps.staging.outputs.activo == 'true'
         working-directory: api
         run: npm run smoke
         env:
           BASE_URL: ${{ vars.STAGING_API_URL }}
+      - name: Aviso si falta configurar staging
+        if: steps.staging.outputs.activo != 'true'
+        run: echo "::warning::Falta STAGING_API_URL; se omitió el monitoreo."
