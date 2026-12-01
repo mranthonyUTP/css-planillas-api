@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>HU-05: una planilla correcta se valida sin errores, con 5 filas y el total de salarios.</description>
+   <name>TC14_CargaValida</name>
+   <tag>flujo-base</tag>
+   <comment>Requiere la API en marcha con RATE_LIMIT_MAX=500.</comment>
+   <testCaseGuid>bfdff97a-2dae-4b80-af9b-7c738bc9d476</testCaseGuid>
+</TestCaseEntity>

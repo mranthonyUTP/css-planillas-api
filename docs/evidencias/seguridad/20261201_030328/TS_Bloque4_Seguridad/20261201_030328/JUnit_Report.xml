@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="TS_Bloque4_Seguridad" time="5.186" tests="9" passed="9" failures="0" errors="0" incompleted="0" skipped="0">
+   <testsuite name="TS_Bloque4_Seguridad" tests="9" passed="9" failures="0" errors="0" incompleted="0" skipped="0" time="5.186" timestamp="2026-12-01T08:03:40.098Z" hostname="neish - MartinsLover" id="Test Suites/TS_Bloque4_Seguridad" status="PASSED">
+      <properties>
+         <property name="deviceName" value=""/>
+         <property name="devicePlatform"/>
+         <property name="logFolder" value="C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030328\\TS_Bloque4_Seguridad\\20261201_030328"/>
+         <property name="logFiles" value="C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030328\\TS_Bloque4_Seguridad\\20261201_030328\\console0.log, C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030328\\TS_Bloque4_Seguridad\\20261201_030328\\execution0.log"/>
+         <property name="attachments" value=""/>
+         <property name="executionBindingVariables" value="[]"/>
+         <property name="hostName" value="neish - MartinsLover"/>
+         <property name="os" value="Windows 11 64bit"/>
+         <property name="katalonVersion" value="11.6.0"/>
+         <property name="userFullName" value="NeishanyL"/>
+         <property name="hostAddress" value="192.168.0.9"/>
+         <property name="projectName" value="CSS_Planillas_Seguridad"/>
+      </properties>
+      <testcase name="Test Cases/Bloque4/TC01_LoginEmpresaA" time="2.043" classname="Test Cases/Bloque4/TC01_LoginEmpresaA" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:40 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC01_LoginEmpresaA: Test Cases/Bloque4/TC01_LoginEmpresaA
+
+01-12-2026T03:03:41 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.loginDetalle("155123456-2-2020", "ana.contabilidad", "demo1234"): seguridad.ApiCliente.loginDetalle is PASSED
+
+01-12-2026T03:03:42 - [MESSAGE][PASSED] - seguridad.ApiCliente.loginDetalle is PASSED
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert token : "La respuesta no incluye el token JWT": null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert rol == "ELABORADOR": null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert ruc == "155123456-2-2020" : "El token no quedó asociado a la Empresa A": null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - markPassed("TC01: login de la Empresa A con token, rol ELABORADOR y RUC correcto"): TC01: login de la Empresa A con token, rol ELABORADOR y RUC correcto
+
+01-12-2026T03:03:42 - [MESSAGE][PASSED] - TC01: login de la Empresa A con token, rol ELABORADOR y RUC correcto]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC02_LoginCredencialesInvalidas" time="0.316" classname="Test Cases/Bloque4/TC02_LoginCredencialesInvalidas" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:42 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC02_LoginCredencialesInvalidas: Test Cases/Bloque4/TC02_LoginCredencialesInvalidas
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.loginDetalle("155123456-2-2020", "ana.contabilidad", "clave-incorrecta"): seguridad.ApiCliente.loginDetalle is PASSED
+
+01-12-2026T03:03:42 - [MESSAGE][PASSED] - seguridad.ApiCliente.loginDetalle is PASSED
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert codigo == 401: null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert codigo == "no_autorizado": null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - assert !(token) : "La API no debe emitir token con credenciales inválidas": null
+
+01-12-2026T03:03:42 - [TEST_STEP][PASSED] - markPassed("TC02: credenciales inválidas rechazadas con 401 y sin token"): TC02: credenciales inválidas rechazadas con 401 y sin token
+
+01-12-2026T03:03:42 - [MESSAGE][PASSED] - TC02: credenciales inválidas rechazadas con 401 y sin token]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC03_LoginEmpresaCruzada" time="0.194" classname="Test Cases/Bloque4/TC03_LoginEmpresaCruzada" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:42 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC03_LoginEmpresaCruzada: Test Cases/Bloque4/TC03_LoginEmpresaCruzada
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.loginDetalle("155987654-1-2021", "ana.contabilidad", "demo1234"): seguridad.ApiCliente.loginDetalle is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.loginDetalle is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == 403: null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == "empresa_no_asignada": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert !(token) : "No debe emitirse token para una empresa no asignada": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - markPassed("TC03: cuenta de la Empresa A rechazada al pedir el RUC de la Empresa B"): TC03: cuenta de la Empresa A rechazada al pedir el RUC de la Empresa B
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - TC03: cuenta de la Empresa A rechazada al pedir el RUC de la Empresa B]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC04_TokenAusenteOManipulado" time="0.251" classname="Test Cases/Bloque4/TC04_TokenAusenteOManipulado" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:43 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC04_TokenAusenteOManipulado: Test Cases/Bloque4/TC04_TokenAusenteOManipulado
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - sinToken = seguridad.ApiCliente.llamar("GET", "/planillas", null, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == 401: null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == "no_autorizado": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - manipulado = seguridad.ApiCliente.llamar("GET", "/planillas", token + "x", null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == 401: null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == "no_autorizado": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - markPassed("TC04: rutas protegidas rechazan token ausente y token manipulado"): TC04: rutas protegidas rechazan token ausente y token manipulado
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - TC04: rutas protegidas rechazan token ausente y token manipulado]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC05_AislamientoEntreEmpresas" time="0.611" classname="Test Cases/Bloque4/TC05_AislamientoEntreEmpresas" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:43 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC05_AislamientoEntreEmpresas: Test Cases/Bloque4/TC05_AislamientoEntreEmpresas
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - contexto = seguridad.ApiCliente.asegurarSerieA(): seguridad.ApiCliente.asegurarSerieA is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.asegurarSerieA is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert empresaRuc == "155123456-2-2020": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert serie : "No se obtuvo una serie de la Empresa A": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert intento : "No se obtuvo un intento de la Empresa A": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - tokenB = seguridad.ApiCliente.login("155987654-1-2021", "empresa.dos"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - lectura = seguridad.ApiCliente.llamar("GET", "/planillas/" + serie, tokenB, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo in [403, 404]: null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == "no_encontrado": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - cargas = seguridad.ApiCliente.llamar("GET", "/cargas", tokenB, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert json instanceof java.util.List : "La bandeja de cargas no es una lista": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert json.every({ -> ... }) : "La bandeja de la Empresa B incluye una serie de la Empresa A": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - escritura = seguridad.ApiCliente.llamar("POST", "/planillas/" + serie + "/enviar-operador", tokenB, JsonOutput.toJson(["intentoId":intento])): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == 404: null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - assert codigo == "no_encontrado": null
+
+01-12-2026T03:03:43 - [TEST_STEP][PASSED] - markPassed("TC05: la Empresa B no puede leer ni modificar series de la Empresa A"): TC05: la Empresa B no puede leer ni modificar series de la Empresa A
+
+01-12-2026T03:03:43 - [MESSAGE][PASSED] - TC05: la Empresa B no puede leer ni modificar series de la Empresa A]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC06_RolInsuficiente" time="0.289" classname="Test Cases/Bloque4/TC06_RolInsuficiente" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:43 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC06_RolInsuficiente: Test Cases/Bloque4/TC06_RolInsuficiente
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - tokenOperador = seguridad.ApiCliente.login("155123456-2-2020", "operador"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.subirPlanilla(tokenOperador, seguridad.ApiCliente.rutaPlanilla(), "2026-10", "Regular"): seguridad.ApiCliente.subirPlanilla is PASSED
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - seguridad.ApiCliente.rutaPlanilla is PASSED
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - seguridad.ApiCliente.subirPlanilla is PASSED
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert codigo == 403: null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert codigo == "sin_permiso": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - markPassed("TC06: el rol OPERADOR no puede cargar planillas (403 sin_permiso)"): TC06: el rol OPERADOR no puede cargar planillas (403 sin_permiso)
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - TC06: el rol OPERADOR no puede cargar planillas (403 sin_permiso)]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC07_CargaSinArchivo" time="0.209" classname="Test Cases/Bloque4/TC07_CargaSinArchivo" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:44 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC07_CargaSinArchivo: Test Cases/Bloque4/TC07_CargaSinArchivo
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155123456-2-2020", "ana.contabilidad"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.subirSinArchivo(token, "2026-10", "Regular"): seguridad.ApiCliente.subirSinArchivo is PASSED
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - seguridad.ApiCliente.subirSinArchivo is PASSED
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert codigo == 400: null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert codigo == "solicitud_invalida": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert mensaje.contains("archivo"): null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - markPassed("TC07: la carga sin archivo se rechaza con 400 solicitud_invalida"): TC07: la carga sin archivo se rechaza con 400 solicitud_invalida
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - TC07: la carga sin archivo se rechaza con 400 solicitud_invalida]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC08_CabecerasSeguridad" time="0.291" classname="Test Cases/Bloque4/TC08_CabecerasSeguridad" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:44 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC08_CabecerasSeguridad: Test Cases/Bloque4/TC08_CabecerasSeguridad
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/salud", null, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - cabeceras = cabeceras: null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert cabeceras["x-content-type-options"] == "nosniff": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert cabeceras["x-frame-options"] == "SAMEORIGIN": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert cabeceras["content-security-policy"].contains("default-src 'self'") : "Falta o es débil la Content-Security-Policy": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert cabeceras["strict-transport-security"].contains("max-age=31536000") : "Falta o es débil HSTS": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - assert !(cabeceras.containsKey("x-powered-by")) : "La API revela X-Powered-By": null
+
+01-12-2026T03:03:44 - [TEST_STEP][PASSED] - markPassed("TC08: CSP, HSTS, nosniff, X-Frame-Options y sin X-Powered-By"): TC08: CSP, HSTS, nosniff, X-Frame-Options y sin X-Powered-By
+
+01-12-2026T03:03:44 - [MESSAGE][PASSED] - TC08: CSP, HSTS, nosniff, X-Frame-Options y sin X-Powered-By]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <testcase name="Test Cases/Bloque4/TC09_CORSRestringido" time="0.456" classname="Test Cases/Bloque4/TC09_CORSRestringido" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:03:44 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC09_CORSRestringido: Test Cases/Bloque4/TC09_CORSRestringido
+
+01-12-2026T03:03:45 - [TEST_STEP][PASSED] - malo = seguridad.ApiCliente.llamarConOrigen("GET", "/salud", "https://evil.example"): seguridad.ApiCliente.llamarConOrigen is PASSED
+
+01-12-2026T03:03:45 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamarConOrigen is PASSED
+
+01-12-2026T03:03:45 - [TEST_STEP][PASSED] - assert codigo == 200: null
+
+01-12-2026T03:03:45 - [TEST_STEP][PASSED] - assert !(cabeceras.containsKey("access-control-allow-origin")) : "La API reflejó un origen no permitido": null
+
+01-12-2026T03:03:45 - [TEST_STEP][PASSED] - bueno = seguridad.ApiCliente.llamarConOrigen("GET", "/salud", "http://localhost:5173"): seguridad.ApiCliente.llamarConOrigen is PASSED
+
+01-12-2026T03:03:45 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamarConOrigen is PASSED
+
+01-12-2026T03:03:45 - [TEST_STEP][PASSED] - assert cabeceras["access-control-allow-origin"] == "http://localhost:5173": null
+
+01-12-2026T03:03:45 - [TEST_STEP][PASSED] - markPassed("TC09: CORS autoriza solo el portal y no refleja orígenes desconocidos"): TC09: CORS autoriza solo el portal y no refleja orígenes desconocidos
+
+01-12-2026T03:03:45 - [MESSAGE][PASSED] - TC09: CORS autoriza solo el portal y no refleja orígenes desconocidos]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <system-out><![CDATA[01-12-2026T03:03:40 - [TEST_SUITE][PASSED] - TS_Bloque4_Seguridad: null]]></system-out>
+      <system-err><![CDATA[]]></system-err>
+   </testsuite>
+</testsuites>

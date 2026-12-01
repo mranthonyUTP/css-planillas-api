@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>HU-12: una planilla válida se envía al operador y queda pendiente de revisión.</description>
+   <name>TC15_EnvioPlanillaValida</name>
+   <tag>flujo-base</tag>
+   <comment>Requiere la API en marcha con RATE_LIMIT_MAX=500.</comment>
+   <testCaseGuid>2f3d7c02-288e-4ddd-a14c-19101f37b81c</testCaseGuid>
+</TestCaseEntity>

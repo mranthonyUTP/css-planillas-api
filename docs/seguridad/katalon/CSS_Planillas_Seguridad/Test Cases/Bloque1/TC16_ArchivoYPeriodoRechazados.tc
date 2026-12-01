@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>HU-05: la API rechaza con 400 un archivo que no es .xlsx ni .csv y un período mal escrito.</description>
+   <name>TC16_ArchivoYPeriodoRechazados</name>
+   <tag>flujo-base</tag>
+   <comment>Requiere la API en marcha con RATE_LIMIT_MAX=500.</comment>
+   <testCaseGuid>917d78f6-cc82-4628-a735-7a969d821ff5</testCaseGuid>
+</TestCaseEntity>

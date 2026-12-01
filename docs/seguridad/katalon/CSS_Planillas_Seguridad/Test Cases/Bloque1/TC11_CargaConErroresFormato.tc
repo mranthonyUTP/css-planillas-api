@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>HU-05 y HU-06: una planilla con errores de formato se valida, queda no válida y reporta cada error por fila, campo, valor, problema y solución.</description>
+   <name>TC11_CargaConErroresFormato</name>
+   <tag>flujo-base</tag>
+   <comment>Requiere la API en marcha con RATE_LIMIT_MAX=500.</comment>
+   <testCaseGuid>468a0b11-c15a-44df-8134-97d036ed0861</testCaseGuid>
+</TestCaseEntity>

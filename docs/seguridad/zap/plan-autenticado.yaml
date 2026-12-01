@@ -19,7 +19,7 @@ jobs:
   # Las 11 rutas documentadas se importan del contrato; no depende del rastreo del sitio.
   - type: openapi
     parameters:
-      apiFile: api/openapi.yaml
+      apiFile: ../../../api/openapi.yaml  # ZAP resuelve las rutas relativas desde la carpeta de este plan
       targetUrl: http://localhost:3000
       context: api-planillas
 
@@ -38,11 +38,11 @@ jobs:
   - type: report
     parameters:
       template: traditional-html
-      reportDir: docs/evidencias/zap
+      reportDir: ../../evidencias/zap
       reportFile: bloque4-informe
 
   - type: report
     parameters:
       template: traditional-json
-      reportDir: docs/evidencias/zap
+      reportDir: ../../evidencias/zap
       reportFile: bloque4-informe

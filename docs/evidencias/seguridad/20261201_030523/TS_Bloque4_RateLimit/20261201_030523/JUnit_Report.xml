@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="TS_Bloque4_RateLimit" time="2.214" tests="1" passed="1" failures="0" errors="0" incompleted="0" skipped="0">
+   <testsuite name="TS_Bloque4_RateLimit" tests="1" passed="1" failures="0" errors="0" incompleted="0" skipped="0" time="2.214" timestamp="2026-12-01T08:05:35.327Z" hostname="neish - MartinsLover" id="Test Suites/TS_Bloque4_RateLimit" status="PASSED">
+      <properties>
+         <property name="deviceName" value=""/>
+         <property name="devicePlatform"/>
+         <property name="logFolder" value="C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030523\\TS_Bloque4_RateLimit\\20261201_030523"/>
+         <property name="logFiles" value="C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030523\\TS_Bloque4_RateLimit\\20261201_030523\\console0.log, C:\\Users\\neish\\Documents\\Universidad\\Ingenieria de Software II\\css-planillas-api\\docs\\seguridad\\katalon\\CSS_Planillas_Seguridad\\Reports\\20261201_030523\\TS_Bloque4_RateLimit\\20261201_030523\\execution0.log"/>
+         <property name="attachments" value=""/>
+         <property name="executionBindingVariables" value="[]"/>
+         <property name="hostName" value="neish - MartinsLover"/>
+         <property name="os" value="Windows 11 64bit"/>
+         <property name="katalonVersion" value="11.6.0"/>
+         <property name="userFullName" value="NeishanyL"/>
+         <property name="hostAddress" value="192.168.0.9"/>
+         <property name="projectName" value="CSS_Planillas_Seguridad"/>
+      </properties>
+      <testcase name="Test Cases/Bloque4/TC10_LimiteTasa" time="1.92" classname="Test Cases/Bloque4/TC10_LimiteTasa" status="PASSED" tag="seguridad">
+         <system-out><![CDATA[01-12-2026T03:05:35 - [TEST_CASE][PASSED] - Test Cases/Bloque4/TC10_LimiteTasa: Test Cases/Bloque4/TC10_LimiteTasa
+
+01-12-2026T03:05:36 - [TEST_STEP][PASSED] - token = seguridad.ApiCliente.login("155987654-1-2021", "empresa.dos"): seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.login is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados = []: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes = []: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = null: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - for ([i = 1, i <= 8, (i++)]): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 1: HTTP 200 | X-RateLimit-Remaining=4 | Retry-After=null
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 1: HTTP 200 | X-RateLimit-Remaining=4 | Retry-After=null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 2: HTTP 200 | X-RateLimit-Remaining=3 | Retry-After=null
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 2: HTTP 200 | X-RateLimit-Remaining=3 | Retry-After=null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 3: HTTP 200 | X-RateLimit-Remaining=2 | Retry-After=null
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 3: HTTP 200 | X-RateLimit-Remaining=2 | Retry-After=null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 4: HTTP 200 | X-RateLimit-Remaining=1 | Retry-After=null
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 4: HTTP 200 | X-RateLimit-Remaining=1 | Retry-After=null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 5: HTTP 200 | X-RateLimit-Remaining=0 | Retry-After=null
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 5: HTTP 200 | X-RateLimit-Remaining=0 | Retry-After=null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 6: HTTP 429 | X-RateLimit-Remaining=0 | Retry-After=60
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 6: HTTP 429 | X-RateLimit-Remaining=0 | Retry-After=60
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 7: HTTP 429 | X-RateLimit-Remaining=0 | Retry-After=60
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 7: HTTP 429 | X-RateLimit-Remaining=0 | Retry-After=60
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - respuesta = seguridad.ApiCliente.llamar("GET", "/cargas", token, null): seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - seguridad.ApiCliente.llamar is PASSED
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - estados << codigo: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - restantes << cabeceras[x-ratelimit-remaining] : .toString(): null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - logInfo(Petición $i: HTTP $respuesta.codigo | X-RateLimit-Remaining=$respuesta.cabeceras[x-ratelimit-remaining] | Retry-After=$respuesta.cabeceras[retry-after]): Petición 8: HTTP 429 | X-RateLimit-Remaining=0 | Retry-After=60
+
+01-12-2026T03:05:37 - [MESSAGE][INFO] - Petición 8: HTTP 429 | X-RateLimit-Remaining=0 | Retry-After=60
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - ultima = respuesta: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - assert cabeceras["x-ratelimit-limit"] == "5": null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - assert estados[(0..4)] == [200, 200, 200, 200, 200]: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - assert restantes[(0..4)] == ["4", "3", "2", "1", "0"]: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - assert estados[(5..7)] == [429, 429, 429]: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - assert codigo == "limite_tasa_excedido": null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - retry = cabeceras["retry-after"]: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - assert retry && retry.isInteger() && retry.toInteger() > 0: null
+
+01-12-2026T03:05:37 - [TEST_STEP][PASSED] - markPassed("TC10: 5 peticiones con 200 y contador descendente; desde la sexta, 429 con Retry-After"): TC10: 5 peticiones con 200 y contador descendente; desde la sexta, 429 con Retry-After
+
+01-12-2026T03:05:37 - [MESSAGE][PASSED] - TC10: 5 peticiones con 200 y contador descendente; desde la sexta, 429 con Retry-After]]></system-out>
+         <system-err><![CDATA[]]></system-err>
+      </testcase>
+      <system-out><![CDATA[01-12-2026T03:05:35 - [TEST_SUITE][PASSED] - TS_Bloque4_RateLimit: null]]></system-out>
+      <system-err><![CDATA[]]></system-err>
+   </testsuite>
+</testsuites>
