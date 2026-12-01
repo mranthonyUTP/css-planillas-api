@@ -7,7 +7,7 @@ import Aviso from '../components/Aviso.jsx';
 import RevisionOperador from '../components/RevisionOperador.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { balboas, nombrePeriodo, fechaHora, nombreEstado } from '../formato.js';
+import { balboas, balboasDeduccion, nombrePeriodo, fechaHora, nombreEstado } from '../formato.js';
 import { estadoIntento } from '../../../shared/estado.js';
 import { calcularCuotasPlanilla } from '../../../shared/planillas.js';
 import { huellaIntento } from '../../../shared/huella.js';
@@ -49,9 +49,9 @@ function imprimirComprobante(detalle, intento, cuotas, contraste, huella) {
   <h2>Liquidación referencial de cuotas CSS (Ley 462) y salarios netos</h2>
   <table><tr><th>Concepto</th><th class="num">Monto (B/.)</th></tr>
   <tr><td>Base cotizable declarada</td><td class="num">${esc(balboas(cuotas.baseCotizable))}</td></tr>
-  <tr><td>Seguro Social Empleado (9.75 %)</td><td class="num">-${esc(balboas(cuotas.ssEmpleado))}</td></tr>
-  <tr><td>Seguro Educativo Empleado (1.25 %)</td><td class="num">-${esc(balboas(cuotas.seEmpleado))}</td></tr>
-  <tr><td>Impuesto Sobre la Renta (ISR declarado)</td><td class="num">-${esc(balboas(cuotas.isrDeclarado))}</td></tr>
+  <tr><td>Seguro Social Empleado (9.75 %)</td><td class="num">${esc(balboasDeduccion(cuotas.ssEmpleado))}</td></tr>
+  <tr><td>Seguro Educativo Empleado (1.25 %)</td><td class="num">${esc(balboasDeduccion(cuotas.seEmpleado))}</td></tr>
+  <tr><td>Impuesto Sobre la Renta (ISR declarado)</td><td class="num">${esc(balboasDeduccion(cuotas.isrDeclarado))}</td></tr>
   <tr class="tot"><td>Total salarios netos estimados a pagar</td><td class="num">${esc(balboas(cuotas.salarioNetoEstimado))}</td></tr>
   <tr><td>Seguro Social Patronal (${esc((cuotas.tasas.ssPatronal * 100).toFixed(2))} % · ${esc(cuotas.tasas.tramoLey462)})</td><td class="num">${esc(balboas(cuotas.ssPatronal))}</td></tr>
   <tr><td>Seguro Educativo Patronal (1.50 %)</td><td class="num">${esc(balboas(cuotas.sePatronal))}</td></tr>
@@ -259,7 +259,7 @@ export default function Resumen() {
             <dl className="resumen">
               <div>
                 <dt>SS Empleado (9.75 %)</dt>
-                <dd className="mono">-{balboas(cuotas.ssEmpleado)}</dd>
+                <dd className="mono">{balboasDeduccion(cuotas.ssEmpleado)}</dd>
               </div>
               <div>
                 <dt>SS Patronal ({pctPatronal} %)</dt>
@@ -277,7 +277,7 @@ export default function Resumen() {
               </div>
               <div>
                 <dt>ISR declarado en archivo</dt>
-                <dd className="mono">-{balboas(cuotas.isrDeclarado)}</dd>
+                <dd className="mono">{balboasDeduccion(cuotas.isrDeclarado)}</dd>
               </div>
               <div>
                 <dt>Total salarios netos estimados</dt>

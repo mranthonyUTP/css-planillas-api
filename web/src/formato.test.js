@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { escaparCsv } from './formato.js';
+import { escaparCsv, balboasDeduccion } from './formato.js';
+
+test('las deducciones muestran el signo dentro del importe', () => {
+  assert.equal(balboasDeduccion(95.6), 'B/. -95.60');
+  assert.equal(balboasDeduccion('95.60'), 'B/. -95.60');
+  assert.equal(balboasDeduccion(-95.6), 'B/. -95.60');
+  assert.equal(balboasDeduccion(0), 'B/. 0.00');
+  assert.equal(balboasDeduccion(Number.NaN), '—');
+});
 
 test('escaparCsv neutraliza fórmulas y comillas', () => {
   assert.equal(escaparCsv('=1+1'), '"\'=1+1"');
