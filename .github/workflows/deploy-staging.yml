@@ -2,6 +2,7 @@
 # Se ejecuta cuando el CI pasa en main. Requiere en GitHub:
 #   - secreto RENDER_DEPLOY_HOOK_URL (Render › servicio de la API › Settings › Deploy Hook)
 #   - variable STAGING_API_URL (ej. https://css-planillas-api.onrender.com)
+# Si faltan, el trabajo se omite con un aviso y el check no queda en rojo.
 name: Despliegue a staging
 
 on:
@@ -20,19 +21,25 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@v4
+      - name: Revisar si staging está configurado
+        id: staging
+        run: echo "activo=${{ secrets.RENDER_DEPLOY_HOOK_URL != '' && vars.STAGING_API_URL != '' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.staging.outputs.activo == 'true'
         with:
           node-version: 20
       - name: Disparar el despliegue en Render
-        run: |
-          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
-            echo "::error::Falta el secreto RENDER_DEPLOY_HOOK_URL"; exit 1
-          fi
-          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+        if: steps.staging.outputs.activo == 'true'
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
       - name: Esperar a que la nueva versión arranque
+        if: steps.staging.outputs.activo == 'true'
         run: sleep 90
       - name: Pruebas de humo
+        if: steps.staging.outputs.activo == 'true'
         working-directory: api
         run: npm run smoke
         env:
           BASE_URL: ${{ vars.STAGING_API_URL }}
+      - name: Aviso si falta configurar staging
+        if: steps.staging.outputs.activo != 'true'
+        run: echo "::warning::Faltan RENDER_DEPLOY_HOOK_URL o STAGING_API_URL; se omitió el despliegue a staging."
