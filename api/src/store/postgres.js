@@ -9,9 +9,10 @@ import { crearSerie, agregarIntento, resumirSerie, intentoConEstado } from './do
 const ACCIONES_REVISION = "('enviar-operador', 'autorizar-operador', 'devolver-operador')";
 // Los listados leen solo el encabezado de la serie, el último intento y la última revisión:
 // traer el historial completo con todos sus trabajadores cuesta más a medida que crece el uso.
+// El intento se proyecta sin `trabajadores`; el resumen y el estado solo usan sus campos superiores.
 const LISTA_SERIES = `
   SELECT s.snapshot AS serie,
-         (SELECT i.snapshot FROM planilla_intentos i
+         (SELECT i.snapshot - 'trabajadores' FROM planilla_intentos i
            WHERE i.serie_id = s.id ORDER BY i.numero DESC LIMIT 1) AS ultimo_intento,
          (SELECT count(*)::int FROM planilla_intentos i WHERE i.serie_id = s.id) AS numero_intentos,
          (SELECT e.snapshot FROM planilla_eventos e
@@ -21,7 +22,8 @@ const LISTA_SERIES = `
   WHERE s.empresa_ruc = ANY($1::text[])
   ORDER BY s.actualizada_en DESC, s.id`;
 const LISTA_CARGAS = `
-  SELECT e.snapshot AS evento, s.id AS serie_id, s.snapshot->>'periodo' AS periodo, i.snapshot AS intento
+  SELECT e.snapshot AS evento, s.id AS serie_id, s.snapshot->>'periodo' AS periodo,
+         (i.snapshot - 'trabajadores') AS intento
   FROM planilla_eventos e
   JOIN planilla_series s ON s.id = e.serie_id
   LEFT JOIN planilla_intentos i ON i.id = e.intento_id
