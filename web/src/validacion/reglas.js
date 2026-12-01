@@ -1,4 +1,4 @@
-// Puente hacia api/src/validacion/reglas.js para mantener una sola fuente de verdad en las reglas.
+// Puente hacia shared/reglas.js para mantener una sola fuente de verdad en las reglas.
 export {
   COLUMNAS_OBLIGATORIAS,
   NOMBRES_CAMPO,
@@ -7,4 +7,4 @@ export {
   validarEncabezados,
   validarRegistro,
   validarPlanilla,
-} from '../../../api/src/validacion/reglas.js';
+} from '../../../shared/reglas.js';

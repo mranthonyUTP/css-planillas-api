@@ -13,6 +13,9 @@
     "test": "node --test test/*.test.js ../shared/*.test.js",
     "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.js ../shared/*.test.js",
     "smoke": "node scripts/smoke.js",
+    "lint": "eslint src test && cd .. && eslint --config api/eslint.config.js shared",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"../shared/**/*.js\" eslint.config.js",
+    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"../shared/**/*.js\" eslint.config.js",
     "ejemplo:integrar": "node scripts/cliente-integracion.js"
   },
   "dependencies": {
@@ -31,6 +34,10 @@
     "uuid": "^11.1.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
     "yaml": "^2.9.1"
   }
 }

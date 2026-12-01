@@ -4,7 +4,13 @@ import assert from 'node:assert/strict';
 import { leerCsv } from './csv.js';
 import { validarPlanilla, validarRegistro } from './reglas.js';
 
-const valido = { cedula: '8-123-456', nombre: 'María Ríos', salario: '1250.00', dias_laborados: '30', codigo_ocupacion: '2411' };
+const valido = {
+  cedula: '8-123-456',
+  nombre: 'María Ríos',
+  salario: '1250.00',
+  dias_laborados: '30',
+  codigo_ocupacion: '2411',
+};
 
 test('un registro correcto no tiene errores', () => {
   assert.deepEqual(validarRegistro(valido, 2), []);
@@ -29,7 +35,8 @@ test('rechaza más de 31 días laborados', () => {
 
 test('ajusta los días laborados a la duración del período', () => {
   const csv = (dias) => `Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,${dias},2411`;
-  const dias = (periodo, valor) => validarPlanilla(leerCsv(csv(valor)), undefined, { periodo }).errores.some((e) => e.campo === 'Días laborados');
+  const dias = (periodo, valor) =>
+    validarPlanilla(leerCsv(csv(valor)), undefined, { periodo }).errores.some((e) => e.campo === 'Días laborados');
   assert.equal(dias('2027-02', 30), true);
   assert.equal(dias('2027-02', 28), false);
   assert.equal(dias('2028-02', 29), false);
@@ -54,7 +61,8 @@ test('reporta columnas faltantes en el encabezado', () => {
 });
 
 test('numera las filas como en Excel y suma salarios', () => {
-  const csv = 'Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,30,2411\n8-1-1,"Ríos, Luis",200,40,2411';
+  const csv =
+    'Cédula,Nombre,Salario,Días laborados,Código ocupación\n8-123-456,Ana,100.50,30,2411\n8-1-1,"Ríos, Luis",200,40,2411';
   const resultado = validarPlanilla(leerCsv(csv));
   assert.equal(resultado.filas, 2);
   assert.equal(resultado.filasConError, 1);

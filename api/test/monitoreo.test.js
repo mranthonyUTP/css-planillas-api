@@ -71,7 +71,9 @@ describe('HU-17: alertas', () => {
   });
 
   test('alerta por tasa de errores y por latencia', () => {
-    const codigos = evaluarAlertas({ solicitudes: 100, tasaError: 0.2, latenciaMediaMs: 3500 }, umbrales).map((a) => a.codigo);
+    const codigos = evaluarAlertas({ solicitudes: 100, tasaError: 0.2, latenciaMediaMs: 3500 }, umbrales).map(
+      (a) => a.codigo,
+    );
     assert.deepEqual(codigos, ['tasa_errores_alta', 'latencia_alta']);
   });
 
@@ -84,7 +86,11 @@ describe('HU-17: alertas', () => {
     const m = crearMetricas({ ahora: () => t });
     const enviados = [];
     const registros = [];
-    const logger = { warn: (o, msg) => registros.push(['warn', msg]), info: (o, msg) => registros.push(['info', msg]), error() {} };
+    const logger = {
+      warn: (o, msg) => registros.push(['warn', msg]),
+      info: (o, msg) => registros.push(['info', msg]),
+      error() {},
+    };
     const vigilante = crearVigilante({
       metricas: m,
       logger,
@@ -102,6 +108,9 @@ describe('HU-17: alertas', () => {
     await vigilante.revisar();
     assert.equal(enviados.length, 2);
     assert.match(enviados[1], /RESUELTA tasa_errores_alta/);
-    assert.deepEqual(registros.map((r) => r[0]), ['warn', 'info']);
+    assert.deepEqual(
+      registros.map((r) => r[0]),
+      ['warn', 'info'],
+    );
   });
 });

@@ -28,7 +28,7 @@ Estados: **Hecha** (en `main` o en un PR abierto), **Backlog** (sin código).
 | 7 | HU-18 a HU-22 | Acceso por perfil, columnas SIPE, contraste con nómina, revisión del operador e historial de intentos | 21 | Hecha | — | `RevisionOperador.jsx`, `DetalleSerie.jsx`, `Contraste.jsx`, `revisarOperador` en la API | `operador.test.js` y `contraste.test.js` | `c6005ab`, `83a77d6` |
 | 8 | HU-13 | Rate limiting por empresa (planificada en el Sprint 3) | 3 | Hecha | HU-07 | `crearLimitadorTasa` en `api/src/app.js` (`RATE_LIMIT_MAX`) | `api.test.js` (429 por RUC y otra empresa no bloqueada) | `87c5a48` |
 | 8 | HU-23 | Motor de liquidación y cuotas CSS (Ley 462 por período y décimo) | 5 | Hecha | HU-05, HU-12 | `obtenerTasasCss`, `calcularCuotasTrabajador` y `calcularCuotasPlanilla` en `shared/planillas.js`; desglose dinámico en `Resultado.jsx` y `Resumen.jsx` | `shared/planillas.test.js` (tramos 2026/2027/2029 y décimo) | `e3d550d` |
-| 8 | HU-24 | Reglas cruzadas y validación de pasaporte | 3 | Hecha | HU-01, HU-09 | `shared/planillas.js` y `api/src/validacion/reglas.js` (unificado con `web/src/validacion/reglas.js`) | `shared/planillas.test.js`, `api/test/reglas.test.js` | `e3d550d` |
+| 8 | HU-24 | Reglas cruzadas y validación de pasaporte | 3 | Hecha | HU-01, HU-09 | `shared/planillas.js` y `shared/reglas.js` (usado por la API y el portal) | `shared/planillas.test.js`, `api/test/reglas.test.js` | `e3d550d` |
 | 8 | HU-25 | Comprobante imprimible | 2 | Hecha | HU-12, HU-23 | `imprimirComprobante` en `Resumen.jsx` | Build Vite; impresión a validar en navegador | `e3d550d` |
 | 8 | HU-26 | Filtros en bandeja del operador | 1 | Hecha | HU-11 | `Bandeja.jsx` (filtros por estado y búsqueda) | Pruebas manuales de UI y build Vite | `e3d550d` |
 | 8 | HU-27 | Exportación de diferencias y liquidación en CSV | 1 | Hecha | HU-12 | `descargarDiferenciasCsv` en `Contraste.jsx`, `descargarLiquidacionCsv` en `Resultado.jsx` | `escaparCsv` neutraliza fórmulas; build Vite | `e3d550d` |
@@ -64,7 +64,7 @@ HU-04 OpenAPI ──► HU-29 contrato verificado
 ```
 
 - **HU-14 modifica lo que HU-01 documenta y HU-09 prueba.** Cada flag corresponde a una regla de
-  `validacion/reglas.js`. Si cambias una regla, actualiza `errores-frecuentes.md` y las pruebas de HU-09.
+  `shared/reglas.js`. Si cambias una regla, actualiza `errores-frecuentes.md` y las pruebas de HU-09.
 - **HU-17 reutiliza HU-10.** El workflow `monitoreo.yml` corre el mismo `npm run smoke` del despliegue,
   cada 15 minutos. Las métricas y alertas internas se suman a eso.
 - **HU-29 publica y prueba el contrato.** `contrato.test.js` compara `openapi.yaml` con las rutas que monta

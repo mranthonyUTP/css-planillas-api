@@ -9,7 +9,7 @@ export function leerCsv(texto) {
   let campo = '';
   let enComillas = false;
 
-  const limpio = texto.replace(/^﻿/, '');
+  const limpio = texto.replace(/^\uFEFF/, '');
 
   for (let i = 0; i < limpio.length; i++) {
     const c = limpio[i];
@@ -42,7 +42,9 @@ export function leerCsv(texto) {
     filas.push(fila);
   }
 
-  const noVacias = filas.map((valores, indice) => ({ valores, numero: indice + 1 })).filter(({ valores }) => valores.some((v) => v.trim() !== ''));
+  const noVacias = filas
+    .map((valores, indice) => ({ valores, numero: indice + 1 }))
+    .filter(({ valores }) => valores.some((v) => v.trim() !== ''));
   if (noVacias.length === 0) return { encabezados: [], registros: [] };
 
   if (enComillas) throw new Error('Hay comillas sin cerrar en el archivo CSV.');

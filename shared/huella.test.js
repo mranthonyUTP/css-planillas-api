@@ -8,7 +8,15 @@ const intento = {
   tipo: 'Planilla mensual',
   archivo: 'sipe_referencia_correcta.xlsx',
   trabajadores: [
-    { fila: 2, tipoDocumento: 'Cédula', documento: '8-1-1', seguroSocial: '1', nombre: 'Ana', apellido: 'Pérez', rubros: { sueldo: '1000.00' } },
+    {
+      fila: 2,
+      tipoDocumento: 'Cédula',
+      documento: '8-1-1',
+      seguroSocial: '1',
+      nombre: 'Ana',
+      apellido: 'Pérez',
+      rubros: { sueldo: '1000.00' },
+    },
   ],
 };
 

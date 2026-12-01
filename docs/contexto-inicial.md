@@ -12,7 +12,7 @@ El proyecto se entregó a un equipo que lo recibe completo:
 - **Cómo levantarlo:** `docker compose up --build` (API), `npm run dev` en `web` (modo simulado), y `npm test` en ambas carpetas.
 - **Flujo:** login, validar, enviar (con `Idempotency-Key`), historial. Son 6 pantallas.
 - **Lo que hay que cuidar:**
-  - Las reglas están duplicadas en `api/src/validacion/reglas.js` y `web/src/validacion/reglas.js`. Si cambia una, cambie la otra.
+  - Las reglas viven en `shared/reglas.js`. La API y el modo simulado del portal usan el mismo archivo; no las dupliques.
   - No usar Jest ni Supertest. Las pruebas usan `node --test` y Katalon.
   - OWASP ZAP reemplazó a Aircrack-ng.
 - **Convenciones:** una HU por tarea, ID de la HU en commits y PRs, commits en español e imperativo, y actualizar `docs/trazabilidad.md` al cerrar una HU.

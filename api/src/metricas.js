@@ -50,24 +50,42 @@ export function crearMetricas({ ahora = () => Date.now() } = {}) {
     const t0 = process.hrtime.bigint();
     res.on('finish', () => {
       // Se usa la ruta declarada (no la URL) para no crear una serie por cada valor distinto.
-      registrar({ metodo: req.method, ruta: req.route?.path ?? 'no_encontrada', estado: res.statusCode, ms: Number(process.hrtime.bigint() - t0) / 1e6 });
+      registrar({
+        metodo: req.method,
+        ruta: req.route?.path ?? 'no_encontrada',
+        estado: res.statusCode,
+        ms: Number(process.hrtime.bigint() - t0) / 1e6,
+      });
     });
     next();
   }
 
   function exponer({ almacenamiento } = {}) {
     const l = [];
-    l.push('# HELP planillas_uptime_segundos Tiempo que lleva activo el servicio.', '# TYPE planillas_uptime_segundos gauge');
+    l.push(
+      '# HELP planillas_uptime_segundos Tiempo que lleva activo el servicio.',
+      '# TYPE planillas_uptime_segundos gauge',
+    );
     l.push(`planillas_uptime_segundos ${Math.round((ahora() - inicio) / 1000)}`);
     if (almacenamiento) {
-      l.push('# HELP planillas_info Almacenamiento en uso.', '# TYPE planillas_info gauge', `planillas_info{almacenamiento="${almacenamiento}"} 1`);
+      l.push(
+        '# HELP planillas_info Almacenamiento en uso.',
+        '# TYPE planillas_info gauge',
+        `planillas_info{almacenamiento="${almacenamiento}"} 1`,
+      );
     }
-    l.push('# HELP planillas_http_solicitudes_total Solicitudes por método, ruta y clase de estado.', '# TYPE planillas_http_solicitudes_total counter');
+    l.push(
+      '# HELP planillas_http_solicitudes_total Solicitudes por método, ruta y clase de estado.',
+      '# TYPE planillas_http_solicitudes_total counter',
+    );
     for (const [clave, n] of solicitudes) {
       const [metodo, ruta, clase] = clave.split('|');
       l.push(`planillas_http_solicitudes_total{metodo="${metodo}",ruta="${ruta}",estado="${clase}"} ${n}`);
     }
-    l.push('# HELP planillas_http_duracion_segundos Latencia de las solicitudes.', '# TYPE planillas_http_duracion_segundos histogram');
+    l.push(
+      '# HELP planillas_http_duracion_segundos Latencia de las solicitudes.',
+      '# TYPE planillas_http_duracion_segundos histogram',
+    );
     let acumulado = 0;
     BORDES_SEGUNDOS.forEach((b, i) => {
       acumulado += histograma[i];

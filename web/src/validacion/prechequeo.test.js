@@ -17,8 +17,14 @@ test('reconoce el formato de cinco columnas y cuenta las filas de datos', async 
 
 test('lista las columnas obligatorias ausentes antes de enviar', async () => {
   const chequeo = await prechequearArchivo(archivo('cedula,nombre\n8-123-456,Ana Ríos\n'));
-  assert.deepEqual(chequeo.faltantes.map(({ id }) => id), ['salario', 'dias_laborados', 'codigo_ocupacion']);
-  assert.deepEqual(chequeo.faltantes.map(({ campo }) => campo), ['Salario devengado', 'Días laborados', 'Código de ocupación']);
+  assert.deepEqual(
+    chequeo.faltantes.map(({ id }) => id),
+    ['salario', 'dias_laborados', 'codigo_ocupacion'],
+  );
+  assert.deepEqual(
+    chequeo.faltantes.map(({ campo }) => campo),
+    ['Salario devengado', 'Días laborados', 'Código de ocupación'],
+  );
 });
 
 test('reconoce el formato SIPE de 25 columnas', async () => {
@@ -32,7 +38,14 @@ test('reconoce el formato SIPE de 25 columnas', async () => {
 test('marca un archivo sin trabajadores y otro con demasiadas columnas', async () => {
   const vacio = await prechequearArchivo(archivo('cedula,nombre,salario,dias_laborados,codigo_ocupacion\n'));
   assert.equal(vacio.vacio, true);
-  const columnas = ['cedula', 'nombre', 'salario', 'dias_laborados', 'codigo_ocupacion', ...Array.from({ length: 96 }, (_, i) => `extra_${i}`)];
+  const columnas = [
+    'cedula',
+    'nombre',
+    'salario',
+    'dias_laborados',
+    'codigo_ocupacion',
+    ...Array.from({ length: 96 }, (_, i) => `extra_${i}`),
+  ];
   const ancho = await prechequearArchivo(archivo(`${columnas.join(',')}\n${columnas.map(() => '1').join(',')}\n`));
   assert.equal(ancho.columnas, 101);
   assert.equal(ancho.excedeColumnas, true);
@@ -40,6 +53,9 @@ test('marca un archivo sin trabajadores y otro con demasiadas columnas', async (
 
 test('aplica los mismos límites del servidor', async () => {
   await assert.rejects(() => prechequearArchivo(archivo('x'.repeat(LIMITES_ARCHIVO.bytes + 1))), /5 MB/);
-  const filas = ['cedula,nombre,salario,dias_laborados,codigo_ocupacion', ...Array.from({ length: 10_001 }, () => '8-123-456,Ana,1,1,2411')];
+  const filas = [
+    'cedula,nombre,salario,dias_laborados,codigo_ocupacion',
+    ...Array.from({ length: 10_001 }, () => '8-123-456,Ana,1,1,2411'),
+  ];
   await assert.rejects(() => prechequearArchivo(archivo(filas.join('\n'))), /10 000 registros/);
 });

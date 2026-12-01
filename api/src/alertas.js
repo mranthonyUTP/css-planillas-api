@@ -28,7 +28,11 @@ export function crearVigilante({ metricas, logger, umbrales, webhookUrl = '', en
   async function avisar(texto) {
     if (!webhookUrl) return;
     try {
-      await enviar(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: texto, content: texto }) });
+      await enviar(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: texto, content: texto }),
+      });
     } catch (err) {
       logger?.error({ err }, 'No se pudo enviar la alerta al webhook');
     }

@@ -17,17 +17,75 @@ function Protegida({ children, soloCarga = false }) {
 }
 export default function App() {
   const { sesion } = useSesion();
-  const inicio = sesion ? sesion.rol === 'OPERADOR' ? '/bandeja' : '/cargar' : '/ingresar';
-  return <Routes>
-    <Route path="/ingresar" element={sesion ? <Navigate to={inicio} replace /> : <Ingresar />} />
-    <Route path="/cargar" element={<Protegida soloCarga><Cargar /></Protegida>} />
-    <Route path="/revision/:serieId" element={<Protegida><Resultado /></Protegida>} />
-    <Route path="/revision/:serieId/resumen" element={<Protegida><Resumen /></Protegida>} />
-    <Route path="/resultado" element={<Protegida><Resultado /></Protegida>} />
-    <Route path="/historial" element={<Protegida><Historial /></Protegida>} />
-    <Route path="/bandeja" element={<Protegida><Bandeja /></Protegida>} />
-    <Route path="/perfil" element={<Protegida><Perfil /></Protegida>} />
-    <Route path="/historial/:serieId" element={<Protegida><DetalleSerie /></Protegida>} />
-    <Route path="*" element={<Navigate to={inicio} replace />} />
-  </Routes>;
+  const inicio = sesion ? (sesion.rol === 'OPERADOR' ? '/bandeja' : '/cargar') : '/ingresar';
+  return (
+    <Routes>
+      <Route path="/ingresar" element={sesion ? <Navigate to={inicio} replace /> : <Ingresar />} />
+      <Route
+        path="/cargar"
+        element={
+          <Protegida soloCarga>
+            <Cargar />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/revision/:serieId"
+        element={
+          <Protegida>
+            <Resultado />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/revision/:serieId/resumen"
+        element={
+          <Protegida>
+            <Resumen />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/resultado"
+        element={
+          <Protegida>
+            <Resultado />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/historial"
+        element={
+          <Protegida>
+            <Historial />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/bandeja"
+        element={
+          <Protegida>
+            <Bandeja />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/perfil"
+        element={
+          <Protegida>
+            <Perfil />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/historial/:serieId"
+        element={
+          <Protegida>
+            <DetalleSerie />
+          </Protegida>
+        }
+      />
+      <Route path="*" element={<Navigate to={inicio} replace />} />
+    </Routes>
+  );
 }
