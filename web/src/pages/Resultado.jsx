@@ -5,7 +5,7 @@ import Pasos from '../components/Pasos.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Contraste from '../components/Contraste.jsx';
 import ComparacionPeriodo from '../components/ComparacionPeriodo.jsx';
-import { Alerta, Check, Descargar, Documento, Subir } from '../components/Iconos.jsx';
+import { Alerta, Check, Descargar, Subir } from '../components/Iconos.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
 import { balboas, escaparCsv, nombrePeriodo } from '../formato.js';
@@ -138,19 +138,19 @@ function CuotasTrabajadorDetalle({ trabajador, periodo }) {
         <div className="rubro">
           <div className="rubro-linea">
             <span className="rubro-nombre">SS Empleado (9.75 %)</span>
-            <span className="rubro-valor mono">-{balboas(c.ssEmpleado)}</span>
+            <span className="rubro-valor mono">−{balboas(c.ssEmpleado)}</span>
           </div>
         </div>
         <div className="rubro">
           <div className="rubro-linea">
             <span className="rubro-nombre">Seguro Educativo Emp. (1.25 %)</span>
-            <span className="rubro-valor mono">-{balboas(c.seEmpleado)}</span>
+            <span className="rubro-valor mono">−{balboas(c.seEmpleado)}</span>
           </div>
         </div>
         <div className="rubro">
           <div className="rubro-linea">
             <span className="rubro-nombre">ISR declarado</span>
-            <span className="rubro-valor mono">-{balboas(c.isrDeclarado)}</span>
+            <span className="rubro-valor mono">−{balboas(c.isrDeclarado)}</span>
           </div>
         </div>
         <div className="rubro">
@@ -230,6 +230,8 @@ export default function Resultado() {
   const [pagina, setPagina] = useState(1);
   const [abiertos, setAbiertos] = useState(new Set());
   const [revision, setRevision] = useState(0);
+  const [comparacion, setComparacion] = useState(null);
+  const [errorComparacion, setErrorComparacion] = useState('');
   const serieCargada = useRef(null);
   const solicitudActual = useRef(0);
   useEffect(() => {
@@ -268,13 +270,36 @@ export default function Resultado() {
   }, [serieId, sesion, revision]);
   useEffect(() => escucharCambiosPlanillas(() => setRevision((v) => v + 1), { locales: false }), []);
   useEffect(() => {
+    if (!serie) return undefined;
+    const elegido = serie.intentos.find((i) => i.id === (intentoId ?? serie.ultimoIntentoId));
+    if (!elegido || elegido.id !== serie.ultimoIntentoId) {
+      setComparacion(null);
+      setErrorComparacion('');
+      return undefined;
+    }
+    let vigente = true;
+    setComparacion(null);
+    setErrorComparacion('');
+    api
+      .periodoAnterior(serie.id, sesion)
+      .then((datos) => {
+        if (vigente) setComparacion(datos);
+      })
+      .catch((err) => {
+        if (vigente) setErrorComparacion(err.message);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [serie, intentoId, sesion, revision]);
+  useEffect(() => {
     setPagina(1);
   }, [filtro, busqueda, serieId, intentoId]);
   useEffect(() => {
     const elegido = serie?.intentos.find((i) => i.id === (intentoId ?? serie.ultimoIntentoId));
     const primera = elegido?.trabajadores?.find((t) => erroresDe(t, elegido).length);
     setAbiertos(new Set(primera ? [primera.fila] : []));
-    setFiltro('todos');
+    setFiltro(primera ? 'errores' : 'todos');
     setBusqueda('');
   }, [serieId, intentoId, serie?.ultimoIntentoId]);
   if (!serieId) return <Navigate to={'/cargar'} replace />;
@@ -309,6 +334,38 @@ export default function Resultado() {
   const cuotasPlanilla = estructuraValida ? calcularCuotasPlanilla(trabajadores, { periodo: intento.periodo }) : null;
   const conError = trabajadores.filter((t) => erroresDe(t, intento).length).length;
   const erroresGenerales = intento.errores.filter((e) => !trabajadores.some((t) => t.fila === e.fila));
+  const tituloComparacion = comparacion?.disponible
+    ? `Frente a ${nombrePeriodo(comparacion.referencia.periodo)}`
+    : 'Frente al período anterior';
+  const resumenComparacion = (() => {
+    if (!actual) return { valor: '—', detalle: 'Solo el intento actual compara con el período anterior.' };
+    if (errorComparacion) return { valor: 'No disponible', detalle: errorComparacion };
+    if (!comparacion) return { valor: 'Comparando…', detalle: 'Buscando la planilla del período anterior.' };
+    if (!comparacion.disponible) return { valor: 'Sin planilla anterior', detalle: comparacion.motivo };
+    if (!comparacion.comparable)
+      return { valor: 'No comparable', detalle: 'Corrige los conflictos antes de comparar.' };
+    const total = comparacion.cambios.length + comparacion.altas.length + comparacion.bajas.length;
+    return {
+      valor: total
+        ? `${comparacion.cambios.length} cambios · ${comparacion.altas.length} altas · ${comparacion.bajas.length} bajas`
+        : 'Sin diferencias',
+      detalle: comparacion.referencia.archivo,
+    };
+  })();
+  const contraste = intento.contraste;
+  const resumenContraste = (() => {
+    if (!contraste || contraste.estado === 'no_realizado') {
+      return { valor: 'Sin referencia', detalle: 'Adjunta una nómina al cargar la planilla.' };
+    }
+    if (contraste.estado !== 'realizado') {
+      return { valor: 'No comparable', detalle: 'Corrige los conflictos antes de comparar.' };
+    }
+    const n = contraste.diferencias?.length ?? 0;
+    return {
+      valor: n ? `${n} ${n === 1 ? 'diferencia' : 'diferencias'}` : 'Sin diferencias',
+      detalle: contraste.referencia?.archivo ?? '',
+    };
+  })();
   const visibles = trabajadores.filter((t) => {
     const tieneError = erroresDe(t, intento).length > 0;
     return (
@@ -338,52 +395,15 @@ export default function Resultado() {
         <div className="cabecera-pagina">
           <div>
             <h1 className="titulo">Revisión de planilla</h1>
-            <p className="subtitulo">Consulta el formato, calcula cuotas referenciales CSS y contrasta los sueldos.</p>
+            <p className="subtitulo">
+              {intento.archivo} · {nombrePeriodo(intento.periodo)} · {intento.tipo} · Intento {intento.numero}
+            </p>
           </div>
           <Link className="enlace-accion" to={`/historial/${serie.id}`}>
             Ver intentos y cambios
           </Link>
         </div>
         {actual && <Pasos actual={2} />}
-        <section
-          className="banda-archivo"
-          aria-label="Resumen del archivo"
-          style={{ gridTemplateColumns: 'minmax(0, 1fr) auto auto auto' }}
-        >
-          <div className="banda-documento">
-            <span className="archivo-icono">
-              <Documento size={30} />
-              <span>{intento.archivo.split('.').pop().toUpperCase()}</span>
-            </span>
-            <div>
-              <h2>{intento.archivo}</h2>
-              <p>
-                {nombrePeriodo(intento.periodo)} · {intento.tipo} · Intento {intento.numero}
-              </p>
-              <p className="texto-pequeno">{serie.empresaNombre}</p>
-            </div>
-          </div>
-          <div className="banda-cifra">
-            <strong className="mono">{intento.filas}</strong>
-            <span>{estructuraValida ? 'trabajadores' : 'filas sin evaluar'}</span>
-          </div>
-          <div className="banda-cifra">
-            <strong className="mono">{estructuraValida ? balboas(intento.totalSalarios) : '—'}</strong>
-            <span>
-              {!estructuraValida
-                ? 'Sueldos sin evaluar'
-                : intento.totalSalariosParcial
-                  ? `Suma parcial · ${intento.salariosValidos ?? 0} sueldos legibles`
-                  : 'Sueldos declarados'}
-            </span>
-          </div>
-          <div className="banda-cifra">
-            <strong className="mono">
-              {estructuraValida && cuotasPlanilla ? balboas(cuotasPlanilla.totalCss) : '—'}
-            </strong>
-            <span>Cuotas CSS est. (Ley 462)</span>
-          </div>
-        </section>
         {!actual && (
           <Aviso tipo="info" titulo="Estás consultando un intento anterior">
             Su contenido se conserva para comparar.{' '}
@@ -393,18 +413,43 @@ export default function Resultado() {
             .
           </Aviso>
         )}
-        <Aviso
-          tipo={intento.valida ? 'exito' : 'error'}
-          titulo={
-            intento.valida
-              ? `${intento.filas} trabajadores sin observaciones de formato`
-              : `${intento.errores.length} ${intento.errores.length === 1 ? 'observación' : 'observaciones'}${conError ? ` en ${conError} ${conError === 1 ? 'trabajador' : 'trabajadores'}` : ''}`
-          }
-        >
-          {intento.valida
-            ? 'La prevalidación de formato se completó. Revisa los datos y cuotas estimadas antes de continuar.'
-            : 'Corrige los datos en el archivo y carga una corrección dentro de esta misma planilla.'}
-        </Aviso>
+        <div className="revision-tarjetas">
+          <section className="tarjeta revision-tarjeta" aria-labelledby="tarjeta-formato">
+            <h2 id="tarjeta-formato" className="revision-tarjeta-titulo">
+              Formato
+            </h2>
+            <strong
+              className={`revision-tarjeta-valor ${estructuraValida && !intento.valida ? 'valor-observado' : ''}`}
+            >
+              {!estructuraValida
+                ? 'Sin evaluar'
+                : intento.valida
+                  ? 'Sin observaciones'
+                  : `${intento.errores.length} ${intento.errores.length === 1 ? 'observación' : 'observaciones'}`}
+            </strong>
+            <p className="texto-pequeno">
+              {!estructuraValida
+                ? 'Revisa los encabezados del archivo antes de verificar los trabajadores.'
+                : intento.valida
+                  ? `${intento.filas} trabajadores cumplen las 25 columnas.`
+                  : `${conError} ${conError === 1 ? 'trabajador' : 'trabajadores'} con datos por corregir en el archivo.`}
+            </p>
+          </section>
+          <section className="tarjeta revision-tarjeta" aria-labelledby="tarjeta-anterior">
+            <h2 id="tarjeta-anterior" className="revision-tarjeta-titulo">
+              {tituloComparacion}
+            </h2>
+            <strong className="revision-tarjeta-valor">{resumenComparacion.valor}</strong>
+            <p className="texto-pequeno">{resumenComparacion.detalle}</p>
+          </section>
+          <section className="tarjeta revision-tarjeta" aria-labelledby="tarjeta-referencia">
+            <h2 id="tarjeta-referencia" className="revision-tarjeta-titulo">
+              Contraste con la nómina de referencia
+            </h2>
+            <strong className="revision-tarjeta-valor">{resumenContraste.valor}</strong>
+            <p className="texto-pequeno">{resumenContraste.detalle}</p>
+          </section>
+        </div>
         <section className="tarjeta sin-relleno revision-panel" aria-labelledby="titulo-trabajadores">
           <div className="trabajadores-barra">
             <h2 id="titulo-trabajadores" className="titulo-tarjeta">
@@ -414,8 +459,8 @@ export default function Resultado() {
               <>
                 <div className="filtros-trabajadores" aria-label="Filtrar trabajadores por resultado">
                   {[
+                    ['errores', 'Para revisar', conError],
                     ['todos', 'Todos', trabajadores.length],
-                    ['errores', 'Con observaciones', conError],
                     ['correctos', 'Sin observaciones', trabajadores.length - conError],
                   ].map(([v, label, n]) => (
                     <button
@@ -517,12 +562,12 @@ export default function Resultado() {
                             <button
                               className="boton-fila"
                               type="button"
-                              aria-label={`${abierto ? 'Ocultar' : 'Ver'} los rubros y liquidación de ${t.nombreCompleto || `fila ${t.fila}`}`}
+                              aria-label={`${abierto ? 'Ocultar' : 'Ver'} detalle de ${t.nombreCompleto || `fila ${t.fila}`}`}
                               aria-expanded={abierto}
                               aria-controls={abierto ? detalleId : undefined}
                               onClick={() => alternar(t.fila)}
                             >
-                              <span>{abierto ? 'Ocultar' : 'Ver rubros'}</span>
+                              <span>{abierto ? 'Ocultar' : 'Ver detalle'}</span>
                               <Flecha />
                             </button>
                           </td>
@@ -531,35 +576,61 @@ export default function Resultado() {
                           <tr className="fila-detalle">
                             <td colSpan={7}>
                               <div id={detalleId} className="trabajador-detalle">
-                                <h3 className="titulo-tarjeta">
-                                  Rubros y liquidación de {t.nombreCompleto || `fila ${t.fila}`}
-                                </h3>
-                                <p className="rubros-origen">
-                                  Valores incluidos en el archivo y cálculo referencial de retenciones CSS.
-                                </p>
-                                <p className="texto-pequeno">
-                                  Documento: {t.documento || '(vacío)'} · Seguro social: {t.seguroSocial || '(vacío)'}
-                                </p>
-                                {t.adicionales && (
-                                  <p className="texto-pequeno">
-                                    Días laborados: {texto(t.adicionales.dias_laborados)} · Código de ocupación:{' '}
-                                    {texto(t.adicionales.codigo_ocupacion)}
-                                  </p>
-                                )}
-                                <div className="detalle-disposicion">
-                                  <RubrosArchivo trabajador={t} errores={errores} />
-                                  <CuotasTrabajadorDetalle trabajador={t} periodo={intento.periodo} />
-                                  <div
-                                    className={`observaciones-inline ${errores.length ? 'observaciones-error' : 'observaciones-correctas'}`}
-                                  >
-                                    <h4>{errores.length ? 'Observaciones del trabajador' : 'Rubros revisados'}</h4>
-                                    {errores.length ? (
-                                      errores.map((e, i) => <ErrorDetalle key={i} error={e} />)
-                                    ) : (
-                                      <p>Sin observaciones de formato en este registro.</p>
-                                    )}
+                                {errores.length > 0 && (
+                                  <div className="bandas-observacion">
+                                    {errores.map((e, i) => (
+                                      <div className="banda-observacion" key={i}>
+                                        <Alerta size={18} />
+                                        <div>
+                                          <strong>
+                                            {e.campo} · Fila {e.fila}
+                                          </strong>
+                                          <p>
+                                            Valor recibido <code>{texto(e.valor)}</code>. {e.problema}
+                                          </p>
+                                          <p className="banda-solucion">{e.solucion}</p>
+                                        </div>
+                                      </div>
+                                    ))}
                                   </div>
+                                )}
+                                <div className="montos-tarjetas">
+                                  <div className="monto-tarjeta">
+                                    <span className="monto-rotulo">Sueldo del archivo</span>
+                                    <span className="monto-cifra">{dineroOTexto(t.sueldo)}</span>
+                                  </div>
+                                  {cuotas.baseCotizable > 0 && (
+                                    <>
+                                      <div className="monto-tarjeta">
+                                        <span className="monto-rotulo">Cuota del empleado</span>
+                                        <span className="monto-cifra">{balboas(cuotas.totalEmpleado)}</span>
+                                        <span className="monto-nota">
+                                          SS {balboas(cuotas.ssEmpleado)} + SE {balboas(cuotas.seEmpleado)}
+                                        </span>
+                                      </div>
+                                      <div className="monto-tarjeta monto-destacada">
+                                        <span className="monto-rotulo">Neto estimado</span>
+                                        <span className="monto-cifra">{balboas(cuotas.salarioNetoEstimado)}</span>
+                                        <span className="monto-nota">Después de deducciones e ISR</span>
+                                      </div>
+                                    </>
+                                  )}
                                 </div>
+                                <details className="detalle-montos">
+                                  <summary>Rubros del archivo y liquidación CSS</summary>
+                                  <div className="detalle-disposicion">
+                                    <div>
+                                      <h4 className="detalle-montos-titulo">Rubros del archivo</h4>
+                                      <RubrosArchivo trabajador={t} errores={errores} />
+                                    </div>
+                                    <CuotasTrabajadorDetalle trabajador={t} periodo={intento.periodo} />
+                                  </div>
+                                </details>
+                                <p className="detalle-meta">
+                                  Documento {t.documento || '(vacío)'} · Seguro social {t.seguroSocial || '(vacío)'}
+                                  {t.adicionales &&
+                                    ` · Días laborados ${texto(t.adicionales.dias_laborados)} · Ocupación ${texto(t.adicionales.codigo_ocupacion)}`}
+                                </p>
                               </div>
                             </td>
                           </tr>
@@ -615,8 +686,14 @@ export default function Resultado() {
           </div>
         </section>
         <Contraste contraste={intento.contraste} />
-        {actual && <ComparacionPeriodo serieId={serie.id} sesion={sesion} />}
+        {actual && <ComparacionPeriodo serieId={serie.id} datos={comparacion} error={errorComparacion} />}
         {error && <Aviso tipo="error">{error}</Aviso>}
+        {estructuraValida && cuotasPlanilla && (
+          <p className="nota-validacion">
+            Cuotas CSS (Ley 462): <strong className="mono">{balboas(cuotasPlanilla.totalCss)}</strong> · estimación
+            referencial; no reemplaza el cálculo oficial. Descarga la liquidación para ver el desglose por trabajador.
+          </p>
+        )}
         <div className="acciones entre">
           <div className="acciones" style={{ marginTop: 0 }}>
             {intento.errores.length > 0 && (

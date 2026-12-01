@@ -35,14 +35,21 @@ const exigirUuid = (valor, mensaje) => {
 };
 
 // HU-13: Rate limiting en memoria por empresa (RUC) o IP de origen para proteger la API contra abuso.
+const CLAVES_MAXIMAS = 10_000;
 function crearLimitadorTasa({ ventanaMs = 60_000, maxSolicitudes = 60 } = {}) {
   const registros = new Map();
+  const depurar = (ahora) => {
+    if (registros.size < CLAVES_MAXIMAS) return;
+    for (const [clave, entrada] of registros) if (ahora >= entrada.reiniciaEn) registros.delete(clave);
+    while (registros.size >= CLAVES_MAXIMAS) registros.delete(registros.keys().next().value);
+  };
   return (req, res, next) => {
     if (req.path === '/salud' || maxSolicitudes <= 0) return next();
     const ahora = Date.now();
     const clave = req.usuario?.ruc ? `ruc:${req.usuario.ruc}` : `ip:${req.ip ?? 'local'}`;
     let entrada = registros.get(clave);
     if (!entrada || ahora >= entrada.reiniciaEn) {
+      depurar(ahora);
       entrada = { conteo: 0, reiniciaEn: ahora + ventanaMs };
       registros.set(clave, entrada);
     }
@@ -73,7 +80,8 @@ export function crearApp({
   const activas = reglasActivas(reglasDesactivadas),
     app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  // Solo se confía en X-Forwarded-For cuando hay un proxy real configurado (TRUST_PROXY).
+  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
   app.use(metricas.middleware);
   app.use(helmet());
   app.use(

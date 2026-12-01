@@ -6,19 +6,33 @@ import { Candado } from '../components/Iconos.jsx';
 import { api, modoSimulado } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
 
+const FORMATO_RUC = /^\d{2,12}-\d{1,3}-\d{2,6}$/;
+const AYUDA_RUC = 'Escríbelo con guiones, como 155123456-2-2020.';
+
 export default function Ingresar() {
   const { iniciar } = useSesion();
   const navegar = useNavigate();
   const [datos, setDatos] = useState({ ruc: '', usuario: '', clave: '' });
   const [error, setError] = useState('');
+  const [errorRuc, setErrorRuc] = useState('');
   const [cargando, setCargando] = useState(false);
   const [mostrarClave, setMostrarClave] = useState(false);
 
-  const cambiar = (e) => setDatos({ ...datos, [e.target.name]: e.target.value });
+  const cambiar = (e) => {
+    if (e.target.name === 'ruc') setErrorRuc('');
+    setDatos({ ...datos, [e.target.name]: e.target.value });
+  };
+
+  const revisarRuc = () => {
+    const ruc = datos.ruc.trim();
+    setErrorRuc(ruc && !FORMATO_RUC.test(ruc) ? `El RUC no tiene el formato esperado. ${AYUDA_RUC}` : '');
+    return !ruc || FORMATO_RUC.test(ruc);
+  };
 
   const enviar = async (e) => {
     e.preventDefault();
     setError('');
+    if (!revisarRuc()) return;
     setCargando(true);
     try {
       const sesion = await api.ingresar(datos);
@@ -82,10 +96,29 @@ export default function Ingresar() {
                 name="ruc"
                 value={datos.ruc}
                 onChange={cambiar}
+                onBlur={revisarRuc}
                 placeholder="Ej. 155123456-2-2020"
                 autoComplete="organization"
+                aria-invalid={errorRuc ? 'true' : undefined}
+                aria-describedby={errorRuc ? 'ruc-error ruc-ayuda' : 'ruc-ayuda'}
                 required
               />
+              {errorRuc && (
+                <p id="ruc-error" className="mensaje-error" role="alert">
+                  {errorRuc}
+                </p>
+              )}
+              <p id="ruc-ayuda" className="texto-pequeno">
+                Revisamos solo el formato; no se verifica ante la DGI. Puedes consultar el{' '}
+                <a href="https://dgi.mef.gob.pa/Dv.php" target="_blank" rel="noreferrer">
+                  dígito verificador
+                </a>{' '}
+                o el{' '}
+                <a href="https://dgi.mef.gob.pa/CCIC/ListadoCC.php" target="_blank" rel="noreferrer">
+                  cumplimiento tributario
+                </a>{' '}
+                en la DGI.
+              </p>
             </div>
             <div className="campo">
               <label htmlFor="usuario">Usuario</label>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api/client.js';
 import { balboas, nombrePeriodo } from '../formato.js';
 
 const buscarTexto = (v) =>
@@ -9,27 +8,11 @@ const buscarTexto = (v) =>
     .toLowerCase();
 const valor = (campo, v) => (campo === 'sueldo' ? balboas(v) : v === '' || v == null ? '(vacío)' : String(v));
 
-export default function ComparacionPeriodo({ serieId, sesion }) {
-  const [datos, setDatos] = useState(null);
-  const [error, setError] = useState('');
+export default function ComparacionPeriodo({ serieId, datos, error }) {
   const [busqueda, setBusqueda] = useState('');
   useEffect(() => {
-    let vigente = true;
-    setDatos(null);
-    setError('');
     setBusqueda('');
-    api
-      .periodoAnterior(serieId, sesion)
-      .then((r) => {
-        if (vigente) setDatos(r);
-      })
-      .catch((err) => {
-        if (vigente) setError(err.message);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, [serieId, sesion]);
+  }, [serieId, datos]);
   const coincide = (nombre, documento) => buscarTexto(`${nombre} ${documento}`).includes(buscarTexto(busqueda));
   return (
     <section className="tarjeta pila comparacion-periodo" aria-label="Comprobación con el período anterior">

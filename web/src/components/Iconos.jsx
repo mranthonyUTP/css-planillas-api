@@ -92,3 +92,10 @@ export const Persona = ({ size = 20 }) => (
     <path d="M4 21a8 8 0 0 1 16 0" />
   </svg>
 );
+
+export const Calendario = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+    <rect x="3" y="4" width="18" height="17" rx="2" />
+    <path d="M8 2v4M16 2v4M3 9h18" />
+  </svg>
+);

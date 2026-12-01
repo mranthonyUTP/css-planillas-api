@@ -43,7 +43,11 @@ export default function Bandeja() {
   const recibidas = (series ?? []).filter(
     (s) => s.revisionInterna?.estado && s.revisionInterna.estado !== 'SIN_ENVIAR',
   );
-  const estados = { PENDIENTE: 'Pendiente', AUTORIZADA: 'Autorizada internamente', DEVUELTA: 'Devuelta' };
+  const estados = {
+    PENDIENTE: 'Pendiente de tu revisión',
+    AUTORIZADA: 'Autorizada internamente',
+    DEVUELTA: 'Devuelta',
+  };
   const etiquetas = { PENDIENTE: 'etiqueta-info', AUTORIZADA: 'etiqueta-exito', DEVUELTA: 'etiqueta-error' };
   const conteos = {
     TODOS: recibidas.length,
@@ -71,7 +75,7 @@ export default function Bandeja() {
           </button>
         </div>
         {error && <Aviso tipo="error">{error}</Aviso>}
-        <div className="acciones" style={{ justifyContent: 'flex-start', marginTop: 0 }}>
+        <div className="acciones filtros-estado" style={{ justifyContent: 'flex-start', marginTop: 0 }}>
           {[
             ['TODOS', 'Todas'],
             ['PENDIENTE', 'Pendientes'],
@@ -136,7 +140,25 @@ export default function Bandeja() {
                 {!filtradas.length && (
                   <tr>
                     <td colSpan={5} className="celda-vacia">
-                      {series ? 'No hay planillas que coincidan con el filtro seleccionado.' : 'Cargando revisiones…'}
+                      {!series
+                        ? 'Cargando revisiones…'
+                        : !recibidas.length
+                          ? 'Aún no hay revisiones. Aparecen cuando un elaborador envía una planilla.'
+                          : 'No hay planillas que coincidan con el filtro seleccionado.'}
+                      {series && recibidas.length > 0 && (
+                        <p style={{ marginTop: 10 }}>
+                          <button
+                            type="button"
+                            className="enlace-accion"
+                            onClick={() => {
+                              setFiltroEstado('TODOS');
+                              setBusqueda('');
+                            }}
+                          >
+                            Quitar filtros
+                          </button>
+                        </p>
+                      )}
                     </td>
                   </tr>
                 )}

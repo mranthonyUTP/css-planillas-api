@@ -49,7 +49,40 @@ function textoCelda(celda) {
   return String(v);
 }
 
+// El .xlsx es un ZIP: se revisa su tamaño descomprimido antes de que ExcelJS lo expanda en memoria.
+const MAX_DESCOMPRIMIDO_MB = 50;
+const FIRMA_EOCD = 0x06054b50;
+const FIRMA_ENTRADA_CENTRAL = 0x02014b50;
+
+function tamanoDescomprimido(buffer) {
+  if (buffer.length < 22) return null;
+  const desde = Math.max(0, buffer.length - 65_557);
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= desde; i--) {
+    if (buffer.readUInt32LE(i) === FIRMA_EOCD) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) return null;
+  const entradas = buffer.readUInt16LE(eocd + 10);
+  const offset = buffer.readUInt32LE(eocd + 16);
+  if (entradas === 0xffff || offset === 0xffffffff) return Infinity;
+  let pos = offset;
+  let total = 0;
+  for (let n = 0; n < entradas; n++) {
+    if (pos + 46 > buffer.length || buffer.readUInt32LE(pos) !== FIRMA_ENTRADA_CENTRAL) return null;
+    total += buffer.readUInt32LE(pos + 24);
+    if (total > MAX_DESCOMPRIMIDO_MB * 1024 * 1024) return total;
+    pos += 46 + buffer.readUInt16LE(pos + 28) + buffer.readUInt16LE(pos + 30) + buffer.readUInt16LE(pos + 32);
+  }
+  return total;
+}
+
 export async function leerXlsx(buffer) {
+  const descomprimido = tamanoDescomprimido(buffer);
+  if (descomprimido !== null && descomprimido > MAX_DESCOMPRIMIDO_MB * 1024 * 1024)
+    throw solicitudInvalida(`El archivo Excel supera el límite de ${MAX_DESCOMPRIMIDO_MB} MB descomprimido.`);
   const libro = new ExcelJS.Workbook();
   try {
     await libro.xlsx.load(buffer);
