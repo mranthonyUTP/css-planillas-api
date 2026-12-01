@@ -1,5 +1,5 @@
 import { crearSerie, agregarIntento, resumirSerie, cargaDeEvento, intentoConEstado } from './dominio.js';
-import { noEncontrado } from '../errores.js';
+import { conflicto, noEncontrado } from '../errores.js';
 import { aplicarRevisionOperador } from '../../../shared/revision-operador.js';
 import { serieAnteriorMasReciente } from '../../../shared/periodo-anterior.js';
 
@@ -19,13 +19,26 @@ export function crearStoreMemoria() {
       const registro = claves.get(claveDe(empresaRuc, clave));
       const serie = registro && series.get(registro.serieId);
       if (!serie || serie.empresaRuc !== empresaRuc) return null;
-      return intentoConEstado(serie, registro.intentoId);
+      const intento = intentoConEstado(serie, registro.intentoId);
+      return intento ? { intento, huella: registro.huella } : null;
     },
-    async guardarIntento({ serieId, intento, clave }) {
+    async guardarIntento({ serieId, intento, clave, huella }) {
+      if (clave) {
+        const registro = claves.get(claveDe(intento.empresaRuc, clave));
+        const previa = registro && series.get(registro.serieId);
+        if (previa && previa.empresaRuc === intento.empresaRuc) {
+          if (registro.huella !== huella)
+            throw conflicto(
+              'La clave de idempotencia ya se usó con otro contenido. Usa una clave nueva.',
+              'clave_reutilizada',
+            );
+          return intentoConEstado(previa, registro.intentoId);
+        }
+      }
       const original = serieId ? obtener(serieId, [intento.empresaRuc]) : crearSerie(intento);
       const s = agregarIntento(original, intento);
       series.set(s.id, s);
-      if (clave) claves.set(claveDe(s.empresaRuc, clave), { serieId: s.id, intentoId: s.intentos.at(-1).id });
+      if (clave) claves.set(claveDe(s.empresaRuc, clave), { serieId: s.id, intentoId: s.intentos.at(-1).id, huella });
       return { ...structuredClone(s.intentos.at(-1)), estado: s.estado };
     },
     async listarPlanillas(rucs) {

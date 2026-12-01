@@ -86,6 +86,7 @@ export default function Bandeja() {
               key={clave}
               type="button"
               className={filtroEstado === clave ? 'boton boton-primario' : 'boton boton-secundario'}
+              aria-pressed={filtroEstado === clave}
               onClick={() => setFiltroEstado(clave)}
             >
               {titulo} ({conteos[clave]})
@@ -141,7 +142,9 @@ export default function Bandeja() {
                   <tr>
                     <td colSpan={5} className="celda-vacia">
                       {!series
-                        ? 'Cargando revisiones…'
+                        ? error
+                          ? 'No se pudieron cargar las revisiones. Revisa la conexión e intenta de nuevo.'
+                          : 'Cargando revisiones…'
                         : !recibidas.length
                           ? 'Aún no hay revisiones. Aparecen cuando un elaborador envía una planilla.'
                           : 'No hay planillas que coincidan con el filtro seleccionado.'}

@@ -107,6 +107,14 @@ test('rechaza importes fuera de rango, símbolos y precisión excesiva', () => {
   assert.equal(centimos('0'), 0);
   assert.equal(centimos(''), null);
 });
+test('rechaza importes negativos en cualquier rubro', () => {
+  const v = validar([registro(1, { sueldo: '-500.00', horas_extras: '-1.00' })]);
+  const sueldo = v.errores.find((e) => e.campoId === 'sueldo');
+  const extras = v.errores.find((e) => e.campoId === 'horas_extras');
+  assert.equal(sueldo.problema, 'No se admiten importes negativos.');
+  assert.equal(extras.problema, 'No se admiten importes negativos.');
+  assert.equal(validar([registro(1, { sueldo: '0.00' })]).errores.length, 0);
+});
 test('conserva días y ocupación del formato demo y compara sus cambios', () => {
   const r = {
     cedula: '8-123-456',

@@ -42,8 +42,10 @@ function guardar(estado) {
 }
 function identidad(estado, sesion) {
   const u = estado.sesiones[sesion?.token];
-  if (!u || !['ELABORADOR', 'OPERADOR'].includes(u.rol) || u.expira < Date.now())
+  if (!u || !['ELABORADOR', 'OPERADOR'].includes(u.rol) || u.expira < Date.now()) {
+    window.dispatchEvent(new Event('sesion-expirada'));
     throw error(401, 'Tu sesión expiró. Vuelve a iniciar sesión.');
+  }
   return u;
 }
 const puedeLeer = (s, u) => u.empresas.some((e) => e.ruc === s.empresaRuc);

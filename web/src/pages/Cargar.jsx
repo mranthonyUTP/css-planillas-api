@@ -27,6 +27,7 @@ export default function Cargar() {
   const [analisis, setAnalisis] = useState(null);
   const analisisId = useRef(0);
   const [referencia, setReferencia] = useState(null);
+  const archivoInput = useRef(null);
   const referenciaInput = useRef(null);
   const [arrastrando, setArrastrando] = useState(false);
   const [error, setError] = useState('');
@@ -59,7 +60,10 @@ export default function Cargar() {
         if (id === analisisId.current) setAnalisis({ estado: 'listo', ...resultado });
       })
       .catch((err) => {
-        if (id === analisisId.current) setAnalisis({ estado: 'error', mensaje: err.message });
+        if (id === analisisId.current) {
+          setAnalisis({ estado: 'error', mensaje: err.message });
+          if (archivoInput.current) archivoInput.current.value = '';
+        }
       });
   };
 
@@ -103,12 +107,14 @@ export default function Cargar() {
     if (nuevoArchivo.size > TAMANO_MAXIMO_MB * 1024 * 1024) {
       setArchivo(null);
       limpiarAnalisis();
+      if (archivoInput.current) archivoInput.current.value = '';
       setError(`El archivo supera ${TAMANO_MAXIMO_MB} MB. Selecciona un archivo de menor tamaño.`);
       return;
     }
     if (!/\.(csv|xlsx)$/i.test(nuevoArchivo.name)) {
       setArchivo(null);
       limpiarAnalisis();
+      if (archivoInput.current) archivoInput.current.value = '';
       setError('Selecciona un archivo .csv o .xlsx.');
       return;
     }
@@ -260,6 +266,7 @@ export default function Cargar() {
           )}
           <input
             id="archivo"
+            ref={archivoInput}
             type="file"
             accept=".xlsx,.csv"
             className="sr"
@@ -325,10 +332,20 @@ export default function Cargar() {
           </div>
         </details>
         <div className="acciones">
-          <button type="button" className="boton boton-primario" onClick={validar} disabled={bloqueado || !archivo}>
+          <button
+            type="button"
+            className="boton boton-primario"
+            onClick={validar}
+            disabled={bloqueado || !archivo || analisis?.estado === 'error'}
+          >
             {cargando ? 'Revisando archivo…' : esCorreccion ? 'Revisar corrección' : 'Revisar planilla'}
           </button>
         </div>
+        {analisis?.estado === 'error' && (
+          <p className="texto-pequeno">
+            El archivo no se pudo leer. Selecciona otro o corrige el original para continuar.
+          </p>
+        )}
       </section>
     </Marco>
   );
