@@ -10,6 +10,7 @@ export default function RevisionOperador({ detalle, intento, onActualizar }) {
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [procesando, setProcesando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const claves = useRef({});
   const revision = revisionDeIntento({ ...detalle, eventos: detalle.revisionesInternas }, intento.id);
   const actual = detalle.ultimoIntentoId === intento.id;
@@ -43,6 +44,7 @@ export default function RevisionOperador({ detalle, intento, onActualizar }) {
       );
       onActualizar(datos);
       setMotivo('');
+      setConfirmando(false);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -106,15 +108,42 @@ export default function RevisionOperador({ detalle, intento, onActualizar }) {
             >
               Devolver con motivo
             </button>
-            <button
-              type="button"
-              className="boton boton-primario"
-              disabled={procesando}
-              onClick={() => ejecutar('autorizar')}
-            >
-              Autorizar internamente
-            </button>
+            {confirmando ? (
+              <>
+                <button
+                  type="button"
+                  className="boton boton-secundario"
+                  disabled={procesando}
+                  onClick={() => setConfirmando(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="boton boton-primario"
+                  disabled={procesando}
+                  onClick={() => ejecutar('autorizar')}
+                >
+                  {procesando ? 'Autorizando…' : 'Sí, autorizar'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="boton boton-primario"
+                disabled={procesando}
+                onClick={() => setConfirmando(true)}
+              >
+                Autorizar internamente
+              </button>
+            )}
           </div>
+          {confirmando && (
+            <Aviso tipo="info">
+              Confirmarás la autorización interna de este intento. No certifica el cálculo de cuotas ni presenta la
+              planilla ante la CSS.
+            </Aviso>
+          )}
         </>
       )}
       {!actual && (

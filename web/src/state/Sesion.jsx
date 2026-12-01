@@ -26,7 +26,8 @@ export function SesionProvider({ children }) {
     [],
   );
   useEffect(() => {
-    const expirar = () => actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null });
+    const expirar = () =>
+      actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null, expirada: true });
     window.addEventListener('sesion-expirada', expirar);
     return () => window.removeEventListener('sesion-expirada', expirar);
   }, [actualizar]);
@@ -46,6 +47,7 @@ export function SesionProvider({ children }) {
   const valor = useMemo(
     () => ({
       sesion: estado.sesion ?? null,
+      sesionExpirada: estado.expirada === true,
       empresaActiva,
       validacion: estado.validacion ?? null,
       envio: estado.envio ?? null,
@@ -54,11 +56,11 @@ export function SesionProvider({ children }) {
       },
       iniciar: (sesion) => {
         referencias.current.clear();
-        actualizar({ sesion, empresaActivaRuc: sesion.empresa.ruc, validacion: null, envio: null });
+        actualizar({ sesion, empresaActivaRuc: sesion.empresa.ruc, validacion: null, envio: null, expirada: false });
       },
       cerrar: () => {
         referencias.current.clear();
-        actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null });
+        actualizar({ sesion: null, empresaActivaRuc: null, validacion: null, envio: null, expirada: false });
       },
       guardarReferencia,
       obtenerReferencia,

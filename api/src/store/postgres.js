@@ -140,10 +140,10 @@ export async function crearStorePostgres(url) {
   }
 
   const buscarClave = (ejecutor, empresaRuc, clave) =>
-    ejecutor.query('SELECT serie_id, intento_id FROM cargas_idempotencia WHERE empresa_ruc = $1 AND clave = $2', [
-      empresaRuc,
-      clave,
-    ]);
+    ejecutor.query(
+      'SELECT serie_id, intento_id, huella FROM cargas_idempotencia WHERE empresa_ruc = $1 AND clave = $2',
+      [empresaRuc, clave],
+    );
 
   return {
     tipo: 'postgres',
@@ -151,9 +151,10 @@ export async function crearStorePostgres(url) {
       const { rows } = await buscarClave(pool, empresaRuc, clave);
       if (!rows[0]) return null;
       const serie = await obtenerPlanilla(rows[0].serie_id, [empresaRuc]);
-      return serie ? intentoConEstado(serie, rows[0].intento_id) : null;
+      const intento = serie && intentoConEstado(serie, rows[0].intento_id);
+      return intento ? { intento, huella: rows[0].huella } : null;
     },
-    async guardarIntento({ serieId, intento, clave }) {
+    async guardarIntento({ serieId, intento, clave, huella }) {
       return transaccion(async (cliente) => {
         if (clave) {
           // HU-32: el bloqueo por empresa y clave evita que dos reintentos simultáneos creen dos series.
@@ -162,6 +163,11 @@ export async function crearStorePostgres(url) {
           ]);
           const { rows } = await buscarClave(cliente, intento.empresaRuc, clave);
           if (rows[0]) {
+            if (rows[0].huella !== huella)
+              throw conflicto(
+                'La clave de idempotencia ya se usó con otro contenido. Usa una clave nueva.',
+                'clave_reutilizada',
+              );
             const serie = await obtenerPlanilla(rows[0].serie_id, [intento.empresaRuc], cliente);
             const previo = serie && intentoConEstado(serie, rows[0].intento_id);
             if (previo) return previo;
@@ -172,8 +178,8 @@ export async function crearStorePostgres(url) {
         await persistir(cliente, serie, original);
         if (clave)
           await cliente.query(
-            'INSERT INTO cargas_idempotencia (empresa_ruc, clave, serie_id, intento_id) VALUES ($1, $2, $3, $4)',
-            [serie.empresaRuc, clave, serie.id, serie.intentos.at(-1).id],
+            'INSERT INTO cargas_idempotencia (empresa_ruc, clave, serie_id, intento_id, huella) VALUES ($1, $2, $3, $4, $5)',
+            [serie.empresaRuc, clave, serie.id, serie.intentos.at(-1).id, huella],
           );
         return { ...structuredClone(serie.intentos.at(-1)), estado: serie.estado };
       });

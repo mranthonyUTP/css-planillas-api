@@ -133,6 +133,18 @@ for (const [nombre, crearStore] of almacenes)
       assert.equal(lista.length, 1);
       assert.equal(lista[0].numeroIntentos, 1);
     });
+    test('una clave reutilizada con otro contenido responde 409 y no crea otro intento', async () => {
+      const c = await credenciales(),
+        clave = randomUUID();
+      const a = await (await cargar(c.elaborador, { clave })).json();
+      const r = await cargar(c.elaborador, { clave, contenido: CSV.replace('1250.00', '1300.00') });
+      assert.equal(r.status, 409);
+      assert.equal((await r.json()).codigo, 'clave_reutilizada');
+      const lista = await (await get('/planillas', c.elaborador)).json();
+      assert.equal(lista.length, 1);
+      assert.equal(lista[0].numeroIntentos, 1);
+      assert.equal((await (await cargar(c.elaborador, { clave })).json()).id, a.id);
+    });
     test('claves distintas crean intentos distintos y la clave no cruza empresas', async () => {
       const c = await credenciales(),
         clave = randomUUID();

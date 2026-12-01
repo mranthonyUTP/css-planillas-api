@@ -197,6 +197,7 @@ details[open] > summary.enlace-accion::before, .rubros-ceros[open] > summary::be
 .revision-tarjeta { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; }
 .revision-tarjeta-titulo { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-secundario); }
 .revision-tarjeta-valor { font-size: 19px; line-height: 1.3; color: var(--azul-marino); }
+.revision-tarjeta-valor.valor-observado { color: var(--error-texto); }
 .revision-tarjeta .texto-pequeno { margin-top: auto; overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .revision-tarjetas { grid-template-columns: minmax(0, 1fr); }

@@ -234,14 +234,25 @@ export function validarFormatoSipe({ encabezados = [], registros = [], filaEncab
             'Falta el sueldo declarado.',
             'Indica el sueldo como número; cero es distinto de vacío.',
           );
-        else if (valor !== '' && centimos(valor) === null)
-          agregar(
-            fila,
-            id,
-            valor,
-            'Se esperaba un importe numérico con hasta dos decimales.',
-            'Revisa el valor en el Excel original. Usa punto decimal y no incluyas símbolos ni fórmulas.',
-          );
+        else if (valor !== '') {
+          const cent = centimos(valor);
+          if (cent === null)
+            agregar(
+              fila,
+              id,
+              valor,
+              'Se esperaba un importe numérico con hasta dos decimales.',
+              'Revisa el valor en el Excel original. Usa punto decimal y no incluyas símbolos ni fórmulas.',
+            );
+          else if (cent < 0)
+            agregar(
+              fila,
+              id,
+              valor,
+              'No se admiten importes negativos.',
+              'Corrige el signo del valor en el archivo original.',
+            );
+        }
       }
       const tipoDoc = normalizarEncabezado(r.tipo_documento);
       if (tipoDoc === 'pasaporte' && r.numero_documento && !/^[A-Z0-9]{5,20}$/i.test(r.numero_documento)) {

@@ -10,7 +10,7 @@ const FORMATO_RUC = /^\d{2,12}-\d{1,3}-\d{2,6}$/;
 const AYUDA_RUC = 'Escríbelo con guiones, como 155123456-2-2020.';
 
 export default function Ingresar() {
-  const { iniciar } = useSesion();
+  const { iniciar, sesionExpirada } = useSesion();
   const navegar = useNavigate();
   const [datos, setDatos] = useState({ ruc: '', usuario: '', clave: '' });
   const [error, setError] = useState('');
@@ -87,6 +87,9 @@ export default function Ingresar() {
           </span>
           <h2 id="titulo-ingreso">Bienvenido de nuevo</h2>
           <p className="texto-secundario">Ingresa para continuar con tus planillas.</p>
+          {sesionExpirada && (
+            <Aviso tipo="info">Tu sesión expiró o ya no es válida. Ingresa de nuevo para continuar.</Aviso>
+          )}
           {error && <Aviso tipo="error">{error}</Aviso>}
           <form onSubmit={enviar} className="formulario">
             <div className="campo">

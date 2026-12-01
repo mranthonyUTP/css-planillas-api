@@ -21,7 +21,7 @@ export default function ComparacionPeriodo({ serieId, datos, error }) {
           <h2 className="titulo-tarjeta">Comprobación con el período anterior</h2>
           <p className="texto-secundario">
             {datos?.disponible
-              ? `${nombrePeriodo(datos.referencia.periodo)} · ${datos.referencia.archivo} · Intento ${datos.anterior?.numero ?? ''}`
+              ? `${nombrePeriodo(datos.referencia.periodo)} · ${datos.referencia.archivo} · Intento ${datos.referencia.numero}`
               : 'Se compara el último intento con la última planilla cargada del período inmediatamente anterior.'}
           </p>
         </div>

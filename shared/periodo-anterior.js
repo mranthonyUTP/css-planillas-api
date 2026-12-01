@@ -53,6 +53,7 @@ export function compararConPeriodoAnterior(actual, anterior) {
     referencia: {
       serieId: anterior.id,
       intentoId: intentoAnterior.id,
+      numero: intentoAnterior.numero,
       periodo: anterior.periodo,
       tipo: anterior.tipo,
       archivo: intentoAnterior.archivo,
@@ -61,6 +62,7 @@ export function compararConPeriodoAnterior(actual, anterior) {
     actual: {
       serieId: actual.id,
       intentoId: intentoActual.id,
+      numero: intentoActual.numero,
       periodo: actual.periodo,
       tipo: actual.tipo,
       archivo: intentoActual.archivo,

@@ -125,9 +125,9 @@ function CuotasTrabajadorDetalle({ trabajador, periodo }) {
   if (c.baseCotizable <= 0 && c.gastoRepresentacion <= 0) return null;
   return (
     <div className="tarjeta" style={{ marginTop: 14, padding: '14px 16px', background: 'var(--superficie)' }}>
-      <h4 style={{ fontSize: 14, color: 'var(--azul-marino)', marginBottom: 8 }}>
+      <h3 style={{ fontSize: 14, color: 'var(--azul-marino)', marginBottom: 8 }}>
         Desglose referencial de retenciones y aportes CSS (Ley 462)
-      </h4>
+      </h3>
       <div className="rubros-grid">
         <div className="rubro">
           <div className="rubro-linea">
@@ -620,7 +620,7 @@ export default function Resultado() {
                                   <summary>Rubros del archivo y liquidación CSS</summary>
                                   <div className="detalle-disposicion">
                                     <div>
-                                      <h4 className="detalle-montos-titulo">Rubros del archivo</h4>
+                                      <h3 className="detalle-montos-titulo">Rubros del archivo</h3>
                                       <RubrosArchivo trabajador={t} errores={errores} />
                                     </div>
                                     <CuotasTrabajadorDetalle trabajador={t} periodo={intento.periodo} />

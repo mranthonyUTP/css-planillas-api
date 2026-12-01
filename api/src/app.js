@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -6,7 +6,7 @@ import multer from 'multer';
 import { pinoHttp } from 'pino-http';
 import { config } from './config.js';
 import { login, requiereAuth, requiereRol, rucsPermitidos } from './auth.js';
-import { ErrorApi, solicitudInvalida, noEncontrado, noAutorizado } from './errores.js';
+import { ErrorApi, solicitudInvalida, noEncontrado, noAutorizado, conflicto } from './errores.js';
 import { leerPlanilla } from './validacion/lector.js';
 import { validarPlanilla, NOMBRES_CAMPO } from '../../shared/reglas.js';
 import { reglasActivas } from './validacion/flags.js';
@@ -75,7 +75,7 @@ export function crearApp({
   reglasDesactivadas = config.reglasDesactivadas,
   metricas = crearMetricas(),
   tokenMetricas = config.metricasToken,
-  limiteTasaMax = Number(process.env.RATE_LIMIT_MAX ?? 60),
+  limiteTasaMax = config.rateLimitMax,
 }) {
   const activas = reglasActivas(reglasDesactivadas),
     app = express();
@@ -122,20 +122,40 @@ export function crearApp({
     ]),
     async (req, res) => {
       const { periodo, tipo, serieId } = req.body ?? {};
-      // HU-32: un reintento con la misma clave devuelve el intento ya guardado, sin volver a procesar el archivo.
       const clave = (req.get('idempotency-key') ?? '').trim() || null;
       if (clave && !/^[A-Za-z0-9_-]{8,128}$/.test(clave))
         throw solicitudInvalida('La clave de idempotencia no es válida.');
-      if (clave) {
-        const previo = await store.buscarIntentoPorClave({ empresaRuc: req.usuario.ruc, clave });
-        if (previo) return res.json(previo);
-      }
       const principal = req.files?.archivo?.[0],
         referencia = req.files?.referencia?.[0];
       if (!principal) throw solicitudInvalida('Adjunta el archivo de la planilla en el campo "archivo".');
       if (!PERIODO.test(periodo ?? '')) throw solicitudInvalida('El período debe tener el formato AAAA-MM.');
       if (!TIPOS.has(tipo)) throw solicitudInvalida('El tipo debe ser Regular, Complementaria o Corrección.');
       if (serieId) exigirUuid(serieId, 'La serie de la corrección no es válida.');
+      const sha256 = (archivo) => createHash('sha256').update(archivo.buffer).digest('hex');
+      // HU-32: la clave solo puede devolver un intento previo si el contenido enviado es el mismo.
+      const huella = createHash('sha256')
+        .update(
+          [
+            periodo,
+            tipo,
+            serieId ?? '',
+            principal.originalname,
+            principal.size,
+            sha256(principal),
+            referencia ? `${referencia.originalname}:${sha256(referencia)}` : '',
+          ].join('|'),
+        )
+        .digest('hex');
+      if (clave) {
+        const previo = await store.buscarIntentoPorClave({ empresaRuc: req.usuario.ruc, clave });
+        if (previo) {
+          if (previo.huella === huella) return res.json(previo.intento);
+          throw conflicto(
+            'La clave de idempotencia ya se usó con otro contenido. Usa una clave nueva.',
+            'clave_reutilizada',
+          );
+        }
+      }
       const archivo = principal.originalname.slice(0, 200);
       const resultado = validarPlanilla(await leerPlanilla(archivo, principal.buffer), activas, { periodo });
       const contraste = contrastarPlanilla(
@@ -161,7 +181,9 @@ export function crearApp({
         formato: resultado.formato ?? 'demo-5-columnas',
         trabajadores: resultado.trabajadores ?? [],
       };
-      res.json(await store.guardarIntento({ serieId: serieId || undefined, intento, clave: clave ?? undefined }));
+      res.json(
+        await store.guardarIntento({ serieId: serieId || undefined, intento, clave: clave ?? undefined, huella }),
+      );
     },
   );
   app.get('/planillas', requiereAuth, limitarTasa, async (req, res) =>
@@ -230,12 +252,16 @@ export function crearApp({
   app.use((_req, _res, next) => next(noEncontrado('Ruta no encontrada.')));
   app.use((err, req, res, _next) => {
     if (err instanceof multer.MulterError) {
-      const mensaje =
-        err.code === 'LIMIT_FILE_SIZE'
-          ? `El archivo supera ${config.tamanoMaximoMb} MB.`
-          : 'La carga del archivo no es válida.';
-      return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ mensaje, codigo: err.code });
+      if (err.code === 'LIMIT_FILE_SIZE')
+        return res.status(413).json({ mensaje: `El archivo supera ${config.tamanoMaximoMb} MB.`, codigo: err.code });
+      if (err.code === 'LIMIT_FIELD_VALUE')
+        return res.status(413).json({ mensaje: 'La solicitud supera el tamaño permitido.', codigo: err.code });
+      return res.status(400).json({ mensaje: 'La carga del archivo no es válida.', codigo: err.code });
     }
+    if (err.type === 'entity.too.large')
+      return res
+        .status(413)
+        .json({ mensaje: 'El cuerpo de la solicitud es demasiado grande.', codigo: 'cuerpo_demasiado_grande' });
     if (err.type === 'entity.parse.failed')
       return res.status(400).json({ mensaje: 'El cuerpo de la solicitud no es JSON válido.', codigo: 'json_invalido' });
     if (err instanceof ErrorApi) return res.status(err.estado).json({ mensaje: err.message, codigo: err.codigo });
