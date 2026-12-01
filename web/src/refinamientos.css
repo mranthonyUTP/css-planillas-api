@@ -113,6 +113,8 @@ details[open] > summary.enlace-accion::before, .rubros-ceros[open] > summary::be
   .revision-despejada .tabla-trabajadores tbody > tr:not(.fila-detalle) > td:nth-child(5) { grid-column: 2; grid-row: 2; font-size: 13px; }
   .revision-despejada .tabla-trabajadores tbody > tr:not(.fila-detalle) > td:nth-child(6) { grid-column: 1; grid-row: 3; }
   .revision-despejada .tabla-trabajadores tbody > tr:not(.fila-detalle) > td:nth-child(7) { grid-column: 2; grid-row: 3; text-align: right; }
+  .revision-despejada .tabla-trabajadores tbody > tr:not(.fila-detalle) > td[data-etiqueta] { display: flex; flex-direction: column; gap: 1px; }
+  .revision-despejada .tabla-trabajadores tbody > tr:not(.fila-detalle) > td[data-etiqueta]::before { content: attr(data-etiqueta); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-secundario); }
   .revision-despejada .tabla-trabajadores .fila-detalle, .revision-despejada .tabla-trabajadores .fila-detalle > td { display: block; width: 100%; }
   .revision-despejada .trabajador-nombre { font-size: 14px; }
   .revision-despejada .rubros-grid { grid-template-columns: minmax(0,1fr); }
@@ -282,3 +284,11 @@ details[open] > summary.enlace-accion::before, .rubros-ceros[open] > summary::be
   .boton, .boton-fila, .boton-fila svg, .enlace-accion, .enlace-icono, .enlace-boton, .enlace-claro, .enlace, .migas a, .nav-item, .cuenta-perfil, .filtro-trabajadores, .ingreso-clave button, .guia-columnas-boton, .referencia-resumen { transition: none; }
   .boton-primario:hover:not(:disabled) { transform: none; }
 }
+
+/* Archivo original: el botón y su error se apilan sin desplazar las demás acciones. */
+.archivo-original { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+/* Revisión del operador: una decisión tomada se lee distinta de una pendiente. */
+.revision-estado { padding: 10px 14px; border-radius: 8px; background: var(--fondo); }
+.revision-estado.estado-pendiente { background: var(--azul-claro); }
+.revision-estado.estado-autorizada { background: var(--exito-fondo); }
+.revision-estado.estado-devuelta { background: var(--error-fondo); }

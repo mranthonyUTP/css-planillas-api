@@ -198,6 +198,21 @@ export async function crearStorePostgres(url) {
       );
     },
     obtenerPlanilla,
+    async guardarArchivo({ intentoId, empresaRuc, nombre, tipo, contenido }) {
+      await pool.query(
+        `INSERT INTO planilla_archivos (intento_id, empresa_ruc, nombre, tipo, tamano, contenido)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (intento_id) DO NOTHING`,
+        [intentoId, empresaRuc, nombre, tipo, contenido.length, contenido],
+      );
+    },
+    async obtenerArchivo({ intentoId, empresaRuc }) {
+      const { rows } = await pool.query(
+        'SELECT nombre, tipo, contenido FROM planilla_archivos WHERE intento_id = $1 AND empresa_ruc = $2',
+        [intentoId, empresaRuc],
+      );
+      return rows[0] ?? null;
+    },
     async obtenerSerieAnterior({ id, empresaRuc, tipo, periodo }) {
       const { rows } = await pool.query(
         `SELECT ${DETALLE} FROM planilla_series s

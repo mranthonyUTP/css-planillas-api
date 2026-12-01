@@ -33,6 +33,8 @@ export default function Cargar() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
   const [cargandoSerie, setCargandoSerie] = useState(esCorreccion);
+  const [series, setSeries] = useState(null);
+  const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
   const claveEnvio = useRef(null);
   const claveDeCarga = () => {
     const huella = [
@@ -98,7 +100,29 @@ export default function Cargar() {
     };
   }, [serieId, sesion, obtenerReferencia]);
 
+  useEffect(() => {
+    if (esCorreccion) return undefined;
+    let activo = true;
+    api
+      .series(sesion)
+      .then((lista) => {
+        if (activo) setSeries(lista);
+      })
+      .catch(() => {
+        if (activo) setSeries([]);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [esCorreccion, sesion]);
+
+  useEffect(() => setConfirmarDuplicado(false), [periodo, tipo]);
+
   const empresa = serie ? { ruc: serie.empresaRuc, nombre: serie.empresaNombre } : sesion.empresa;
+  const planillaRegular =
+    !esCorreccion && series
+      ? series.find((s) => s.empresaRuc === sesion.empresa?.ruc && s.periodo === periodo && s.tipo === 'Regular')
+      : null;
   const bloqueado = cargando || cargandoSerie || (esCorreccion && !serie);
   const ultimoIntento = serie?.intentos.find((intento) => intento.id === serie.ultimoIntentoId);
   const elegir = (nuevoArchivo) => {
@@ -235,6 +259,27 @@ export default function Cargar() {
             </select>
           </div>
         </div>
+        {planillaRegular && (
+          <>
+            <Aviso tipo="info" titulo="Ya existe una planilla Regular de este período">
+              Esta empresa ya tiene una planilla Regular de {nombrePeriodo(periodo)} con{' '}
+              {planillaRegular.numeroIntentos === 1 ? '1 intento' : `${planillaRegular.numeroIntentos} intentos`}.{' '}
+              <Link className="enlace-accion" to={`/revision/${encodeURIComponent(planillaRegular.id)}`}>
+                Abrir planilla
+              </Link>
+              . Si vas a corregirla, ábrela desde el historial y usa «Cargar corrección».
+            </Aviso>
+            <label className="casilla">
+              <input
+                type="checkbox"
+                checked={confirmarDuplicado}
+                disabled={bloqueado}
+                onChange={(e) => setConfirmarDuplicado(e.target.checked)}
+              />
+              <span>Entiendo que ya existe una planilla Regular de {nombrePeriodo(periodo)} y deseo cargar otra.</span>
+            </label>
+          </>
+        )}
         <label
           htmlFor="archivo"
           className={`zona-carga ${arrastrando ? 'arrastrando' : ''} ${archivo ? 'con-archivo' : ''}`}
@@ -336,7 +381,7 @@ export default function Cargar() {
             type="button"
             className="boton boton-primario"
             onClick={validar}
-            disabled={bloqueado || !archivo || analisis?.estado === 'error'}
+            disabled={bloqueado || !archivo || analisis?.estado === 'error' || (planillaRegular && !confirmarDuplicado)}
           >
             {cargando ? 'Revisando archivo…' : esCorreccion ? 'Revisar corrección' : 'Revisar planilla'}
           </button>

@@ -121,6 +121,23 @@ for (const [nombre, crearStore] of almacenes)
       assert.equal(v.numero, 1);
       assert.ok(v.serieId);
     });
+    test('el archivo original se descarga con permisos y conserva su contenido', async () => {
+      const c = await credenciales();
+      const v = await nuevo(c);
+      const ruta = `/planillas/${v.serieId}/intentos/${v.id}/archivo`;
+      const descarga = await get(ruta, c.elaborador);
+      assert.equal(descarga.status, 200);
+      assert.match(descarga.headers.get('content-type'), /^text\/csv/);
+      assert.match(descarga.headers.get('content-disposition'), /planilla\.csv/);
+      assert.equal(await descarga.text(), CSV);
+      assert.equal((await get(ruta)).status, 401);
+      assert.equal((await get(ruta, c.ajeno)).status, 404);
+      assert.equal((await get(`/planillas/${v.serieId}/intentos/${randomUUID()}/archivo`, c.elaborador)).status, 404);
+      const corregido = CSV.replace('1250.00', '1300.00');
+      const correccion = await (await cargar(c.elaborador, { serieId: v.serieId, contenido: corregido })).json();
+      const otra = await get(`/planillas/${v.serieId}/intentos/${correccion.id}/archivo`, c.elaborador);
+      assert.equal(await otra.text(), corregido);
+    });
     test('una clave de carga repetida devuelve el mismo intento y no duplica la serie', async () => {
       const c = await credenciales(),
         clave = randomUUID();
@@ -325,7 +342,7 @@ test('HU-13: el límite es por empresa aunque compartan IP', async () => {
 
 test('HU-13: X-Forwarded-For no evade el límite sin un proxy de confianza', async () => {
   const store = crearStoreMemoria();
-  const srv = crearApp({ store, limiteTasaMax: 2 }).listen(0);
+  const srv = crearApp({ store, limiteLoginMax: 2 }).listen(0);
   await new Promise((r) => srv.once('listening', r));
   const url = `http://127.0.0.1:${srv.address().port}`;
   try {
@@ -340,6 +357,71 @@ test('HU-13: X-Forwarded-For no evade el límite sin un proxy de confianza', asy
     assert.equal(await intento('203.0.113.1'), 401);
     assert.equal(await intento('203.0.113.2'), 401);
     assert.equal(await intento('203.0.113.3'), 429);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    await store.cerrar();
+  }
+});
+
+test('el inicio de sesión tiene un límite propio, más estricto que el general', async () => {
+  const store = crearStoreMemoria();
+  const srv = crearApp({ store, limiteTasaMax: 50, limiteLoginMax: 2 }).listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const login = () =>
+      fetch(`${url}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ruc: 'x', usuario: 'y', clave: 'z' }),
+      });
+    assert.equal((await login()).status, 401);
+    assert.equal((await login()).status, 401);
+    const bloqueado = await login();
+    assert.equal(bloqueado.status, 429);
+    assert.match((await bloqueado.json()).mensaje, /inicio de sesión/);
+    assert.equal((await fetch(`${url}/salud`)).status, 200);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    await store.cerrar();
+  }
+});
+
+test('comprime las respuestas JSON grandes cuando el cliente lo pide', async () => {
+  const store = crearStoreMemoria();
+  const srv = crearApp({ store }).listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const token = await emitirToken({
+      ruc: '155-compresion',
+      usuario: 'ana',
+      empresa: 'Demo',
+      roles: ['ELABORADOR'],
+      empresas: [{ ruc: '155-compresion', nombre: 'Demo' }],
+    });
+    const filas = Array.from({ length: 300 }, (_, i) => `8-${i},Trabajador ${i},1000.00,30,2411`);
+    const datos = new FormData();
+    datos.append(
+      'archivo',
+      new Blob([`cedula,nombre,salario,dias_laborados,codigo_ocupacion\n${filas.join('\n')}\n`]),
+      'planilla.csv',
+    );
+    datos.append('periodo', '2026-11');
+    datos.append('tipo', 'Regular');
+    const carga = await fetch(`${url}/planillas/validar`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: datos,
+    });
+    assert.equal(carga.status, 200);
+    const { serieId } = await carga.json();
+    const detalle = await fetch(`${url}/planillas/${serieId}`, {
+      headers: { Authorization: `Bearer ${token}`, 'Accept-Encoding': 'gzip' },
+    });
+    assert.equal(detalle.status, 200);
+    assert.equal(detalle.headers.get('content-encoding'), 'gzip');
+    await detalle.text();
   } finally {
     await new Promise((r) => srv.close(r));
     await store.cerrar();

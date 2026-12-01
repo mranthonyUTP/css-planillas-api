@@ -53,14 +53,15 @@ export function balboasDeduccion(monto) {
   const valor = Number(monto);
   return balboas(Number.isFinite(valor) && valor > 0 ? -valor : valor);
 }
+export const conteo = (valor) => new Intl.NumberFormat('es-PA').format(Number(valor) || 0);
 export const nombreRol = (rol) => (rol === 'OPERADOR' ? 'Operador' : 'Responsable de planillas');
 export const nombreEstado = (estado) =>
   ({
     FORMATO_INVALIDO: 'Con observaciones de formato',
     CONTRASTE_NO_COMPARABLE: 'Contraste no disponible',
-    SIN_REFERENCIA: 'Sin referencia',
+    SIN_REFERENCIA: 'Formato correcto · sin contraste',
     DIFERENCIAS_POR_REVISAR: 'Diferencias para revisar',
     SIN_DIFERENCIAS: 'Sin diferencias de sueldo y presencia',
-  })[estado] ?? 'Sin referencia';
+  })[estado] ?? 'Sin estado';
 export const claseEstado = (estado) =>
   estado === 'FORMATO_INVALIDO' || estado === 'CONTRASTE_NO_COMPARABLE' ? 'etiqueta-error' : 'etiqueta-info';

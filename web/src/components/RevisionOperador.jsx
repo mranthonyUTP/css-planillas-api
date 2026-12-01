@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
 import { revisionDeIntento } from '../../../shared/revision-operador.js';
@@ -57,7 +58,7 @@ export default function RevisionOperador({ detalle, intento, onActualizar }) {
         <h2 className="titulo-tarjeta">{operador ? 'Decisión del operador' : 'Enviar para autorización'}</h2>
         <p className="texto-secundario">Una sola revisión interna. No presenta ni paga la planilla ante la CSS.</p>
       </div>
-      <p>
+      <p className={`revision-estado estado-${revision.estado.toLowerCase()}`}>
         <strong>{nombres[revision.estado]}</strong>
       </p>
       {revision.usuario && (
@@ -86,8 +87,14 @@ export default function RevisionOperador({ detalle, intento, onActualizar }) {
       {actual && operador && revision.estado === 'PENDIENTE' && (
         <>
           <p>
-            Revisa el archivo y las diferencias antes de decidir. Autorizar registra tu decisión sobre este intento; no
-            certifica el cálculo de cuotas.
+            Revisa el archivo y las diferencias antes de decidir.{' '}
+            <Link
+              className="enlace-accion"
+              to={`/revision/${encodeURIComponent(detalle.id)}?intento=${encodeURIComponent(intento.id)}`}
+            >
+              Ver archivo y trabajadores
+            </Link>
+            . Autorizar registra tu decisión sobre este intento; no certifica el cálculo de cuotas.
           </p>
           <div className="campo">
             <label htmlFor="motivo-operador">Motivo de devolución</label>

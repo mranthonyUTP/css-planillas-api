@@ -5,11 +5,13 @@ import Pasos from '../components/Pasos.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Contraste from '../components/Contraste.jsx';
 import ComparacionPeriodo from '../components/ComparacionPeriodo.jsx';
+import BotonArchivoOriginal from '../components/BotonArchivoOriginal.jsx';
 import { Alerta, Check, Descargar, Subir } from '../components/Iconos.jsx';
 import { api, escucharCambiosPlanillas } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { balboas, balboasDeduccion, escaparCsv, nombrePeriodo } from '../formato.js';
+import { balboas, balboasDeduccion, conteo, escaparCsv, fechaHora, nombrePeriodo } from '../formato.js';
 import { RUBROS, calcularCuotasPlanilla, calcularCuotasTrabajador } from '../../../shared/planillas.js';
+import { revisionDeIntento } from '../../../shared/revision-operador.js';
 import { construirCsvSipe, nombreArchivoSipe } from '../exportar.js';
 
 const erroresDe = (trabajador, intento) =>
@@ -314,7 +316,7 @@ export default function Resultado() {
       <Marco>
         <Aviso tipo="error">{error || 'No encontramos esta planilla.'}</Aviso>
         <Link to="/historial" className="enlace-accion">
-          Volver al historial
+          {sesion.rol === 'OPERADOR' ? 'Volver a planillas enviadas' : 'Volver al historial'}
         </Link>
       </Marco>
     );
@@ -329,6 +331,17 @@ export default function Resultado() {
       </Marco>
     );
   const actual = intento.id === serie.ultimoIntentoId;
+  const revisionInterna = serie.revisionInterna;
+  const estadoRevision = ['PENDIENTE', 'AUTORIZADA', 'DEVUELTA'].includes(revisionInterna?.estado)
+    ? revisionInterna.estado
+    : '';
+  const revisionIntento = revisionDeIntento({ eventos: serie.revisionesInternas }, intento.id);
+  const accionResumen =
+    sesion.rol !== 'OPERADOR'
+      ? 'Finalizar revisión'
+      : actual && revisionIntento.estado === 'PENDIENTE'
+        ? 'Ir al resumen y decidir'
+        : 'Ver resumen';
   const estructuraValida = intento.estructuraValida !== false;
   const trabajadores = estructuraValida ? (intento.trabajadores ?? []) : [];
   const cuotasPlanilla = estructuraValida ? calcularCuotasPlanilla(trabajadores, { periodo: intento.periodo }) : null;
@@ -386,8 +399,8 @@ export default function Resultado() {
     <Marco>
       <div className="revision-despejada">
         <nav className="migas" aria-label="Ubicación">
-          <Link className="enlace-accion" to="/historial">
-            Mis planillas
+          <Link className="enlace-accion" to={sesion.rol === 'OPERADOR' ? '/bandeja' : '/historial'}>
+            {sesion.rol === 'OPERADOR' ? 'Planillas enviadas' : 'Mis planillas'}
           </Link>
           <span aria-hidden="true">/</span>
           <span>Revisión · Intento {intento.numero}</span>
@@ -399,11 +412,14 @@ export default function Resultado() {
               {intento.archivo} · {nombrePeriodo(intento.periodo)} · {intento.tipo} · Intento {intento.numero}
             </p>
           </div>
-          <Link className="enlace-accion" to={`/historial/${serie.id}`}>
-            Ver intentos y cambios
-          </Link>
+          <div className="acciones" style={{ marginTop: 0 }}>
+            <BotonArchivoOriginal serieId={serie.id} intento={intento} />
+            <Link className="enlace-accion" to={`/historial/${serie.id}`}>
+              Ver intentos y cambios
+            </Link>
+          </div>
         </div>
-        {actual && <Pasos actual={2} />}
+        {actual && sesion.rol !== 'OPERADOR' && <Pasos actual={2} />}
         {!actual && (
           <Aviso tipo="info" titulo="Estás consultando un intento anterior">
             Su contenido se conserva para comparar.{' '}
@@ -411,6 +427,27 @@ export default function Resultado() {
               Abrir intento actual
             </Link>
             .
+          </Aviso>
+        )}
+        {actual && estadoRevision && (
+          <Aviso
+            tipo={estadoRevision === 'AUTORIZADA' ? 'exito' : estadoRevision === 'DEVUELTA' ? 'error' : 'info'}
+            titulo={
+              estadoRevision === 'AUTORIZADA'
+                ? 'Autorizada internamente'
+                : estadoRevision === 'DEVUELTA'
+                  ? 'Devuelta para corregir'
+                  : sesion.rol === 'OPERADOR'
+                    ? 'Pendiente de tu decisión'
+                    : 'Pendiente de la decisión del operador'
+            }
+          >
+            {estadoRevision === 'PENDIENTE'
+              ? sesion.rol === 'OPERADOR'
+                ? 'Revisa el archivo y los trabajadores; cuando termines, decide desde el resumen.'
+                : 'La planilla ya fue enviada al operador y espera su revisión interna.'
+              : `${revisionInterna.usuario ?? 'El operador'} · ${fechaHora(revisionInterna.fecha)}.`}
+            {estadoRevision === 'DEVUELTA' && revisionInterna.motivo ? ` Motivo: ${revisionInterna.motivo}` : ''}
           </Aviso>
         )}
         <div className="revision-tarjetas">
@@ -431,8 +468,8 @@ export default function Resultado() {
               {!estructuraValida
                 ? 'Revisa los encabezados del archivo antes de verificar los trabajadores.'
                 : intento.valida
-                  ? `${intento.filas} trabajadores cumplen las 25 columnas.`
-                  : `${conError} ${conError === 1 ? 'trabajador' : 'trabajadores'} con datos por corregir en el archivo.`}
+                  ? `${conteo(intento.filas)} trabajadores cumplen las 25 columnas.`
+                  : `${conteo(conError)} ${conError === 1 ? 'trabajador' : 'trabajadores'} con datos por corregir en el archivo.`}
             </p>
           </section>
           <section className="tarjeta revision-tarjeta" aria-labelledby="tarjeta-anterior">
@@ -459,9 +496,9 @@ export default function Resultado() {
               <>
                 <div className="filtros-trabajadores" aria-label="Filtrar trabajadores por resultado">
                   {[
-                    ['errores', 'Para revisar', conError],
-                    ['todos', 'Todos', trabajadores.length],
-                    ['correctos', 'Sin observaciones', trabajadores.length - conError],
+                    ['errores', 'Para revisar', conteo(conError)],
+                    ['todos', 'Todos', conteo(trabajadores.length)],
+                    ['correctos', 'Sin observaciones', conteo(trabajadores.length - conError)],
                   ].map(([v, label, n]) => (
                     <button
                       type="button"
@@ -539,11 +576,13 @@ export default function Resultado() {
                               {t.documento || 'Sin documento'}
                             </div>
                           </td>
-                          <td className="mono alinear-derecha sin-salto">{dineroOTexto(t.sueldo)}</td>
-                          <td className="mono alinear-derecha sin-salto">
+                          <td className="mono alinear-derecha sin-salto" data-etiqueta="Sueldo">
+                            {dineroOTexto(t.sueldo)}
+                          </td>
+                          <td className="mono alinear-derecha sin-salto" data-etiqueta="Cuota empleado">
                             {cuotas.baseCotizable > 0 ? balboas(cuotas.totalEmpleado) : '—'}
                           </td>
-                          <td className="mono alinear-derecha sin-salto">
+                          <td className="mono alinear-derecha sin-salto" data-etiqueta="Neto estimado">
                             {cuotas.baseCotizable > 0 ? balboas(cuotas.salarioNetoEstimado) : '—'}
                           </td>
                           <td>
@@ -656,7 +695,7 @@ export default function Resultado() {
           <div className={`tabla-pie ${estructuraValida && totalPaginas > 1 ? 'con-paginacion' : ''}`}>
             <span role="status">
               {estructuraValida
-                ? `${trabajadores.length} registros · ${trabajadores.length - conError} sin observaciones · ${conError} con observaciones`
+                ? `${conteo(trabajadores.length)} registros · ${conteo(trabajadores.length - conError)} sin observaciones · ${conteo(conError)} con observaciones`
                 : 'Sin evaluar: estructura del archivo pendiente de corrección.'}
               {estructuraValida && (busqueda || filtro !== 'todos') ? ` · ${visibles.length} visibles` : ''}
             </span>
@@ -733,11 +772,11 @@ export default function Resultado() {
                 className="boton boton-primario"
                 to={`/revision/${encodeURIComponent(serie.id)}/resumen?intento=${encodeURIComponent(intento.id)}`}
               >
-                Finalizar revisión
+                {accionResumen}
               </Link>
             ) : (
               <button className="boton boton-primario" type="button" disabled aria-describedby="bloqueo-resumen">
-                Finalizar revisión
+                {accionResumen}
               </button>
             )}
           </div>

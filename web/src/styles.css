@@ -369,8 +369,8 @@ details[open] > summary.enlace-accion { margin-bottom: 10px; }
   .revision-acciones { align-items: stretch; gap: 14px; }
   .comparacion-selectores { flex-direction: column; padding: 16px; gap: 18px; }
   .comparacion-selectores .campo { flex: none; }
-  .filtros { gap: 12px; padding: 16px; }
-  .filtros .campo { min-width: 0; flex: 1 1 calc(50% - 6px); }
+  .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; padding: 16px; }
+  .filtros .campo { min-width: 0; }
   .filtros .campo label { font-size: 13px; }
   .historial-intentos { padding-left: 12px; padding-right: 12px; }
 }

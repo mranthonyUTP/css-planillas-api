@@ -51,6 +51,7 @@ function textoCelda(celda) {
 
 // El .xlsx es un ZIP: se revisa su tamaño descomprimido antes de que ExcelJS lo expanda en memoria.
 const MAX_DESCOMPRIMIDO_MB = 50;
+const FIRMA_ZIP_LOCAL = 0x04034b50;
 const FIRMA_EOCD = 0x06054b50;
 const FIRMA_ENTRADA_CENTRAL = 0x02014b50;
 
@@ -80,6 +81,9 @@ function tamanoDescomprimido(buffer) {
 }
 
 export async function leerXlsx(buffer) {
+  // Un .xlsx es un ZIP: se descarta lo que no empiece con una cabecera local antes de instanciar ExcelJS.
+  if (buffer.length < 4 || buffer.readUInt32LE(0) !== FIRMA_ZIP_LOCAL)
+    throw solicitudInvalida('No pudimos leer el archivo Excel. Guárdalo como .xlsx e intenta de nuevo.');
   const descomprimido = tamanoDescomprimido(buffer);
   if (descomprimido !== null && descomprimido > MAX_DESCOMPRIMIDO_MB * 1024 * 1024)
     throw solicitudInvalida(`El archivo Excel supera el límite de ${MAX_DESCOMPRIMIDO_MB} MB descomprimido.`);

@@ -6,6 +6,7 @@ import { serieAnteriorMasReciente } from '../../../shared/periodo-anterior.js';
 export function crearStoreMemoria() {
   const series = new Map();
   const claves = new Map();
+  const archivos = new Map();
   const claveDe = (empresaRuc, clave) => `${empresaRuc}\u0000${clave}`;
   const permitida = (s, rucs) => s && rucs.includes(s.empresaRuc);
   const obtener = (id, rucs) => {
@@ -55,6 +56,13 @@ export function crearStoreMemoria() {
     async obtenerPlanilla(id, rucs) {
       const s = series.get(id);
       return permitida(s, rucs) ? structuredClone(s) : null;
+    },
+    async guardarArchivo({ intentoId, empresaRuc, nombre, tipo, contenido }) {
+      archivos.set(intentoId, { empresaRuc, nombre, tipo, contenido: Buffer.from(contenido) });
+    },
+    async obtenerArchivo({ intentoId, empresaRuc }) {
+      const archivo = archivos.get(intentoId);
+      return archivo && archivo.empresaRuc === empresaRuc ? archivo : null;
     },
     async obtenerSerieAnterior(actual) {
       const anterior = serieAnteriorMasReciente([...series.values()], actual);

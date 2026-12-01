@@ -20,6 +20,46 @@ const CUENTAS = {
 let memoria = { version: 3, series: {}, sesiones: {} };
 const copiar = (v) => structuredClone(v);
 const error = (estado, mensaje) => Object.assign(new Error(mensaje), { estado });
+// El archivo original se guarda en IndexedDB: localStorage no admite binarios grandes.
+const BD_ARCHIVOS = 'portal-planillas-archivos';
+const ALMACEN_ARCHIVOS = 'archivos';
+function abrirBdArchivos() {
+  return new Promise((resolve, reject) => {
+    const solicitud = indexedDB.open(BD_ARCHIVOS, 1);
+    solicitud.onupgradeneeded = () => solicitud.result.createObjectStore(ALMACEN_ARCHIVOS);
+    solicitud.onsuccess = () => resolve(solicitud.result);
+    solicitud.onerror = () => reject(solicitud.error);
+  });
+}
+async function conservarArchivoDemo(intentoId, archivo) {
+  if (typeof indexedDB === 'undefined') return;
+  const bd = await abrirBdArchivos();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaccion = bd.transaction(ALMACEN_ARCHIVOS, 'readwrite');
+      transaccion
+        .objectStore(ALMACEN_ARCHIVOS)
+        .put({ nombre: archivo.name, tipo: archivo.type, contenido: archivo }, intentoId);
+      transaccion.oncomplete = () => resolve();
+      transaccion.onerror = () => reject(transaccion.error);
+    });
+  } finally {
+    bd.close();
+  }
+}
+async function leerArchivoDemo(intentoId) {
+  if (typeof indexedDB === 'undefined') return null;
+  const bd = await abrirBdArchivos();
+  try {
+    return await new Promise((resolve, reject) => {
+      const solicitud = bd.transaction(ALMACEN_ARCHIVOS, 'readonly').objectStore(ALMACEN_ARCHIVOS).get(intentoId);
+      solicitud.onsuccess = () => resolve(solicitud.result ?? null);
+      solicitud.onerror = () => reject(solicitud.error);
+    });
+  } finally {
+    bd.close();
+  }
+}
 function estadoActual() {
   try {
     const s = JSON.parse(localStorage.getItem(CLAVE));
@@ -182,6 +222,11 @@ export const mockApi = {
     }
     estado.series[s.id] = s;
     guardar(estado);
+    try {
+      await conservarArchivoDemo(intento.id, archivo);
+    } catch {
+      /* La planilla queda disponible aunque el navegador no permita conservar el archivo. */
+    }
     return copiar({ ...intento, estado: estadoIntento(intento) });
   },
   async series(sesion) {
@@ -223,6 +268,23 @@ export const mockApi = {
   async detalleSerie(id, sesion) {
     const estado = estadoActual();
     return publico(buscar(estado, id, identidad(estado, sesion)));
+  },
+  async archivoOriginal(serieId, intentoId, sesion) {
+    const estado = estadoActual();
+    const s = buscar(estado, serieId, identidad(estado, sesion));
+    if (!s.intentos.some((i) => i.id === intentoId)) throw error(404, 'No encontramos ese intento en esta planilla.');
+    let guardado;
+    try {
+      guardado = await leerArchivoDemo(intentoId);
+    } catch {
+      guardado = null;
+    }
+    if (!guardado)
+      throw error(
+        404,
+        'El archivo original no está disponible para esta planilla. Vuelve a cargarla para conservarlo.',
+      );
+    return { blob: guardado.contenido, nombre: guardado.nombre };
   },
   async periodoAnterior(id, sesion) {
     const estado = estadoActual();

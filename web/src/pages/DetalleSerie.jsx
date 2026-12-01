@@ -4,7 +4,7 @@ import Marco from '../components/Marco.jsx';
 import Aviso from '../components/Aviso.jsx';
 import { api } from '../api/client.js';
 import { useSesion } from '../state/Sesion.jsx';
-import { balboas, fechaHora, nombrePeriodo } from '../formato.js';
+import { balboas, conteo, fechaHora, nombrePeriodo } from '../formato.js';
 import { Documento } from '../components/Iconos.jsx';
 
 const normalizar = (v) =>
@@ -24,7 +24,7 @@ function Movimientos({ titulo, trabajadores }) {
       <section className="tarjeta sin-relleno">
         <div className="tarjeta-cabecera">
           <h2 className="titulo-tarjeta">
-            {titulo} ({trabajadores.length})
+            {titulo} ({conteo(trabajadores.length)})
           </h2>
         </div>
         <div className="tabla-contenedor">
@@ -129,7 +129,7 @@ export default function DetalleSerie() {
       <div className="comparacion-despejada">
         <nav className="migas" aria-label="Ubicación">
           <Link className="enlace-accion" to="/historial">
-            ← Historial
+            {sesion.rol === 'OPERADOR' ? '← Planillas enviadas' : '← Historial'}
           </Link>
         </nav>
         <div className="cabecera-pagina">
@@ -279,21 +279,23 @@ export default function DetalleSerie() {
               <>
                 <div className="comparacion-cifras" role="status">
                   <span>
-                    <strong>{comparacion.cambios.length}</strong>{' '}
+                    <strong>{conteo(comparacion.cambios.length)}</strong>{' '}
                     {comparacion.cambios.length === 1 ? 'campo modificado' : 'campos modificados'}
                   </span>
                   <span>
-                    <strong>{comparacion.altas.length}</strong> {comparacion.altas.length === 1 ? 'alta' : 'altas'}
+                    <strong>{conteo(comparacion.altas.length)}</strong>{' '}
+                    {comparacion.altas.length === 1 ? 'alta' : 'altas'}
                   </span>
                   <span>
-                    <strong>{comparacion.bajas.length}</strong> {comparacion.bajas.length === 1 ? 'baja' : 'bajas'}
+                    <strong>{conteo(comparacion.bajas.length)}</strong>{' '}
+                    {comparacion.bajas.length === 1 ? 'baja' : 'bajas'}
                   </span>
                 </div>
                 {mostrarCambios && cambios.length > 0 && (
                   <section className="tarjeta sin-relleno">
                     <div className="tarjeta-cabecera">
                       <h2 className="titulo-tarjeta">
-                        {cambios.length} {cambios.length === 1 ? 'campo cambió' : 'campos cambiaron'}
+                        {conteo(cambios.length)} {cambios.length === 1 ? 'campo cambió' : 'campos cambiaron'}
                       </h2>
                     </div>
                     <div className="tabla-contenedor" tabIndex={0} role="region" aria-label="Campos modificados">
@@ -361,7 +363,7 @@ export default function DetalleSerie() {
                 <section className="tarjeta">
                   <h2 className="titulo-tarjeta">Datos que permanecen iguales</h2>
                   <p className="texto-secundario">
-                    {iguales.length} trabajadores sin cambios.
+                    {conteo(iguales.length)} trabajadores sin cambios.
                     {!antes?.totalSalariosParcial &&
                       !despues?.totalSalariosParcial &&
                       antes?.estructuraValida !== false &&
@@ -452,7 +454,7 @@ export default function DetalleSerie() {
             )}
             <div className="acciones entre">
               <Link className="boton boton-secundario" to="/historial">
-                Volver al historial
+                {sesion.rol === 'OPERADOR' ? 'Volver a planillas enviadas' : 'Volver al historial'}
               </Link>
               <Link className="boton boton-primario" to={`/revision/${encodeURIComponent(serieId)}`}>
                 Abrir revisión actual →

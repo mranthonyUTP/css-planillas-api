@@ -18,6 +18,7 @@ const RUTAS = [
   '/planillas/{id}',
   '/planillas/{id}/comparar',
   '/planillas/{id}/periodo-anterior',
+  '/planillas/{id}/intentos/{intentoId}/archivo',
   '/cargas',
   '/planillas/{id}/enviar-operador',
   '/planillas/{id}/decision-operador',

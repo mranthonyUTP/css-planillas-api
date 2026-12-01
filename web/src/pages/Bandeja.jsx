@@ -132,8 +132,13 @@ export default function Bandeja() {
                     </td>
                     <td>{fechaHora(s.revisionInterna.fecha)}</td>
                     <td>
-                      <Link className="boton boton-secundario" to={`/revision/${encodeURIComponent(s.id)}/resumen`}>
-                        Revisar planilla
+                      <Link
+                        className={`boton ${
+                          s.revisionInterna.estado === 'PENDIENTE' ? 'boton-primario' : 'boton-secundario'
+                        }`}
+                        to={`/revision/${encodeURIComponent(s.id)}`}
+                      >
+                        {s.revisionInterna.estado === 'PENDIENTE' ? 'Revisar y decidir' : 'Ver planilla'}
                       </Link>
                     </td>
                   </tr>

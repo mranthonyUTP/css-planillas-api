@@ -2,6 +2,7 @@ import { randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import compression from 'compression';
 import multer from 'multer';
 import { pinoHttp } from 'pino-http';
 import { config } from './config.js';
@@ -36,7 +37,7 @@ const exigirUuid = (valor, mensaje) => {
 
 // HU-13: Rate limiting en memoria por empresa (RUC) o IP de origen para proteger la API contra abuso.
 const CLAVES_MAXIMAS = 10_000;
-function crearLimitadorTasa({ ventanaMs = 60_000, maxSolicitudes = 60 } = {}) {
+function crearLimitadorTasa({ ventanaMs = 60_000, maxSolicitudes = 60, mensaje } = {}) {
   const registros = new Map();
   const depurar = (ahora) => {
     if (registros.size < CLAVES_MAXIMAS) return;
@@ -61,7 +62,10 @@ function crearLimitadorTasa({ ventanaMs = 60_000, maxSolicitudes = 60 } = {}) {
       const esperarSeg = Math.max(1, Math.ceil((entrada.reiniciaEn - ahora) / 1000));
       res.set('Retry-After', String(esperarSeg));
       return res.status(429).json({
-        mensaje: `Demasiadas solicitudes para esta empresa. Intenta de nuevo en ${esperarSeg} segundos.`,
+        mensaje:
+          typeof mensaje === 'function'
+            ? mensaje(esperarSeg)
+            : `Demasiadas solicitudes para esta empresa. Intenta de nuevo en ${esperarSeg} segundos.`,
         codigo: 'limite_tasa_excedido',
       });
     }
@@ -76,6 +80,7 @@ export function crearApp({
   metricas = crearMetricas(),
   tokenMetricas = config.metricasToken,
   limiteTasaMax = config.rateLimitMax,
+  limiteLoginMax = config.rateLimitLoginMax,
 }) {
   const activas = reglasActivas(reglasDesactivadas),
     app = express();
@@ -87,8 +92,13 @@ export function crearApp({
   app.use(
     cors({ origin: config.origenesPermitidos, allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'] }),
   );
+  app.use(compression());
   app.use(express.json({ limit: '10kb' }));
   const limitarTasa = crearLimitadorTasa({ maxSolicitudes: limiteTasaMax });
+  const limitarLogin = crearLimitadorTasa({
+    maxSolicitudes: limiteLoginMax,
+    mensaje: (segundos) => `Demasiados intentos de inicio de sesión. Intenta de nuevo en ${segundos} segundos.`,
+  });
   if (logger)
     app.use(
       pinoHttp({
@@ -107,7 +117,7 @@ export function crearApp({
     if (!tokenValido(req.get('authorization') ?? '', tokenMetricas)) throw noAutorizado('Token de métricas inválido.');
     res.type('text/plain; version=0.0.4').send(metricas.exponer({ almacenamiento: store.tipo }));
   });
-  app.post('/auth/login', limitarTasa, login);
+  app.post('/auth/login', limitarLogin, login);
   app.get('/reglas', requiereAuth, limitarTasa, (_req, res) =>
     res.json(Object.entries(NOMBRES_CAMPO).map(([id, campo]) => ({ id, campo, activa: activas.has(id) }))),
   );
@@ -181,9 +191,20 @@ export function crearApp({
         formato: resultado.formato ?? 'demo-5-columnas',
         trabajadores: resultado.trabajadores ?? [],
       };
-      res.json(
-        await store.guardarIntento({ serieId: serieId || undefined, intento, clave: clave ?? undefined, huella }),
-      );
+      const guardado = await store.guardarIntento({
+        serieId: serieId || undefined,
+        intento,
+        clave: clave ?? undefined,
+        huella,
+      });
+      await store.guardarArchivo({
+        intentoId: guardado.id,
+        empresaRuc: req.usuario.ruc,
+        nombre: archivo,
+        tipo: principal.mimetype || 'application/octet-stream',
+        contenido: principal.buffer,
+      });
+      res.json(guardado);
     },
   );
   app.get('/planillas', requiereAuth, limitarTasa, async (req, res) =>
@@ -219,6 +240,32 @@ export function crearApp({
   app.get('/planillas/:id', requiereAuth, limitarTasa, async (req, res) =>
     res.json(detallePublico(await obtenerSerie(req))),
   );
+  // Archivo original del intento: solo para empresas con acceso a la planilla.
+  app.get('/planillas/:id/intentos/:intentoId/archivo', requiereAuth, limitarTasa, async (req, res) => {
+    exigirUuid(req.params.intentoId, 'El intento no es válido.');
+    const serie = await obtenerSerie(req);
+    if (!serie.intentos.some((intento) => intento.id === req.params.intentoId))
+      throw noEncontrado('No encontramos ese intento en esta planilla.');
+    const archivo = await store.obtenerArchivo({
+      intentoId: req.params.intentoId,
+      empresaRuc: serie.empresaRuc,
+    });
+    if (!archivo) throw noEncontrado('El archivo original no está disponible para este intento.');
+    const nombre = archivo.nombre.replace(/[\r\n"\\]/g, '_');
+    const ascii = nombre.replace(/[^\x20-\x7e]/g, '_');
+    const utf8 = encodeURIComponent(nombre).replace(
+      /['()*!]/g,
+      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+    res.set({
+      'Content-Type': /\.csv$/i.test(nombre)
+        ? 'text/csv; charset=utf-8'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`,
+      'Cache-Control': 'private, no-store',
+    });
+    res.send(archivo.contenido);
+  });
   const revisar = (enviar) => async (req, res) => {
     exigirUuid(req.params.id, 'La planilla no es válida.');
     const { intentoId, decision, motivo = '' } = req.body ?? {};

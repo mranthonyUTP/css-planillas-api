@@ -63,6 +63,18 @@ async function pedir(ruta, { metodo = 'GET', token, cuerpo, cabeceras = {} } = {
   }
   return datos;
 }
+function nombreDeDisposicion(cabecera) {
+  if (!cabecera) return '';
+  const extendido = /filename\*=UTF-8''([^;]+)/i.exec(cabecera);
+  if (extendido) {
+    try {
+      return decodeURIComponent(extendido[1]);
+    } catch {
+      /* Se usa el nombre simple si el extendido no se puede decodificar. */
+    }
+  }
+  return /filename="?([^";]+)"?/i.exec(cabecera)?.[1] ?? '';
+}
 const apiReal = {
   ingresar: (credenciales) => pedir('/auth/login', { metodo: 'POST', cuerpo: credenciales }),
   validar({ archivo, referencia, periodo, tipo, serieId, clave }, { token }) {
@@ -81,6 +93,29 @@ const apiReal = {
   },
   series: ({ token }) => pedir('/planillas', { token }),
   detalleSerie: (id, { token }) => pedir(`/planillas/${encodeURIComponent(id)}`, { token }),
+  async archivoOriginal(serieId, intentoId, { token }) {
+    let respuesta;
+    try {
+      respuesta = await fetch(
+        `${BASE}/planillas/${encodeURIComponent(serieId)}/intentos/${encodeURIComponent(intentoId)}/archivo`,
+        { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } },
+      );
+    } catch {
+      throw Object.assign(
+        new Error('No pudimos descargar el archivo original. Comprueba la conexión e intenta de nuevo.'),
+        { estado: 0, codigo: 'sin_conexion' },
+      );
+    }
+    if (!respuesta.ok) {
+      const datos = await respuesta.json().catch(() => ({}));
+      if (respuesta.status === 401 && token) window.dispatchEvent(new Event('sesion-expirada'));
+      throw Object.assign(new Error(datos.mensaje ?? 'No pudimos descargar el archivo original.'), {
+        estado: respuesta.status,
+        codigo: datos.codigo,
+      });
+    }
+    return { blob: await respuesta.blob(), nombre: nombreDeDisposicion(respuesta.headers.get('content-disposition')) };
+  },
   periodoAnterior: (id, { token }) => pedir(`/planillas/${encodeURIComponent(id)}/periodo-anterior`, { token }),
   comparar: (id, antes, despues, { token }) =>
     pedir(
