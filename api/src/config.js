@@ -81,5 +81,7 @@ export function validarConfig() {
       throw new Error('OIDC_ISSUER debe ser una URL http(s) válida.');
     }
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('OIDC_ISSUER debe ser una URL http(s) válida.');
+    if (config.entorno === 'production' && url.protocol !== 'https:')
+      throw new Error('OIDC_ISSUER debe usar HTTPS en producción.');
   }
 }
