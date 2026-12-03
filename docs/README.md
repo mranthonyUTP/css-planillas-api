@@ -9,7 +9,8 @@ contrato de la API, en `api/openapi.yaml`.
 |---|---|
 | [contexto-tecnico.md](contexto-tecnico.md) | Visión general: estructura, comandos, estado de la API, herramientas, reglas y diseño. |
 | [trazabilidad.md](trazabilidad.md) | Historia de usuario → sprint → código → pruebas, con el estado de cada HU. |
-| [sprint10-backlog.md](sprint10-backlog.md) | Backlog del Sprint 10 (HU-32 a HU-38, 15 puntos): criterios de aceptación y evidencias. |
+| [sprint10-backlog.md](sprint10-backlog.md) | Backlog del Sprint 10 (HU-32 a HU-40, 21 puntos): criterios de aceptación y evidencias. |
+| [base-de-datos.md](base-de-datos.md) | HU-39 y HU-40: crear la base PostgreSQL paso a paso, administrar usuarios y consultar la bitácora. |
 | [sprint9-backlog.md](sprint9-backlog.md) | Backlog del Sprint 9 (HU-29 a HU-31): criterios de aceptación y evidencias. |
 | [integracion.md](integracion.md) | Flujo de integración con la API, autenticación, errores y cliente de ejemplo. |
 | [errores-frecuentes.md](errores-frecuentes.md) | HU-01: errores de planilla priorizados y su regla de validación. |

@@ -83,6 +83,8 @@ En producción la API exige configurar OIDC con emisor, audiencia, roles y empre
 
 ## Bitácora y usuarios (HU-39 y HU-40)
 
+Paso a paso para crear la base de datos (Docker o PostgreSQL instalado en Windows), administrar usuarios y consultar la bitácora: [docs/base-de-datos.md](docs/base-de-datos.md).
+
 - **Bitácora.** El Operador la abre desde el menú «Bitácora» o desde «Ver bitácora» en una planilla. Registra inicios de sesión (correctos, fallidos y bloqueados), cargas, envíos al operador, autorizaciones, devoluciones con motivo y descargas del archivo original. Es de solo lectura: la API no tiene rutas para editarla y en PostgreSQL un trigger rechaza UPDATE, DELETE y TRUNCATE. Los reintentos con la misma clave de idempotencia no duplican filas.
 - **Usuarios.** Con PostgreSQL (por ejemplo `docker compose up --build`), se administran desde `api` con `DATABASE_URL` apuntando a la base:
 

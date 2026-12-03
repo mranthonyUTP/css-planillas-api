@@ -21,4 +21,5 @@ de referencia para contrastar presencia de trabajadores y sueldo.
 Usa el mismo navegador y direccion: la demostracion conserva datos localmente.
 
 El contraste no certifica datos reales ni presenta o paga planillas ante CSS.
-Consulta README.md para usar la API y PostgreSQL.
+Consulta README.md para usar la API. Para crear la base de datos PostgreSQL
+paso a paso, consulta docs/base-de-datos.md.
