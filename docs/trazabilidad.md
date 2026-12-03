@@ -43,10 +43,12 @@ Estados: **Hecha** (en `main` o en un PR abierto), **Backlog** (sin código).
 | 10 | HU-36 | Descarga del archivo depurado para SIPE | 3 | Hecha (rama `feat/sprint-9`) | HU-06, HU-27 | `web/src/exportar.js`; botón en `Resultado.jsx` sobre los registros sin observaciones | `exportar.test.js` (6 pruebas); navegador: CSV con 25 columnas y 200 filas del ejemplo SIPE | pendiente |
 | 10 | HU-37 | Huella SHA-256 en el comprobante | 3 | Hecha (rama `feat/sprint-9`) | HU-25 | `shared/huella.js`; huella visible en `Resumen.jsx` y en el comprobante impreso | `huella.test.js` (4 pruebas con vectores conocidos); navegador: misma huella en pantalla y comprobante | pendiente |
 | 10 | HU-38 | Comprobación con la planilla del período anterior | 3 | Hecha (rama `feat/sprint-9`) | HU-06 | `shared/periodo-anterior.js`; `GET /planillas/{id}/periodo-anterior`; sección en `Resultado.jsx` y espejo en `mock.js` | `periodo-anterior.test.js` (4 pruebas) y `api.test.js` (1 prueba); navegador: octubre y noviembre con 1 cambio, 1 alta y 1 baja | pendiente |
+| 10 | HU-39 | Bitácora de auditoría de solo lectura para el Operador | 3 | Hecha (rama `feat/bitacora-usuarios`) | HU-07, HU-12 | `api/src/bitacora.js`; tabla `bitacora` con trigger que impide UPDATE, DELETE y TRUNCATE; `GET /bitacora`; `Bitacora.jsx` y espejo en `mock.js` | `bitacora-usuarios.test.js` (registro sin duplicar reintentos, filtros, solo Operador, aislamiento, sin rutas de escritura, trigger en PostgreSQL) | pendiente |
+| 10 | HU-40 | Usuarios en base de datos con BCrypt y bloqueo por intentos | 3 | Hecha (rama `feat/bitacora-usuarios`) | HU-07, HU-13 | `api/src/usuarios.js`; tabla `usuarios`; login desde el store; 423 tras 3 fallos por 15 minutos; `npm run usuarios` (listar, crear, desbloquear) | `bitacora-usuarios.test.js` (hash BCrypt, bloqueo y desbloqueo, reinicio del contador, fallos simultáneos en PostgreSQL) | pendiente |
 
-Puntos: 137 en total: 79 de la base (Sprints 0 a 3), 21 del Sprint 7, 14 puntos nuevos del Sprint 8, 8 del
-Sprint 9 (HU-29, HU-30 y HU-31) y 15 del Sprint 10 (HU-32 a HU-38). Los 17 puntos del Sprint 8 incluyen
-HU-13, que estaba planificada desde el Sprint 3. Hechas: 137 de 137 (HU-15 se ejecutó con el procedimiento
+Puntos: 143 en total: 79 de la base (Sprints 0 a 3), 21 del Sprint 7, 14 puntos nuevos del Sprint 8, 8 del
+Sprint 9 (HU-29, HU-30 y HU-31) y 21 del Sprint 10 (HU-32 a HU-40). Los 17 puntos del Sprint 8 incluyen
+HU-13, que estaba planificada desde el Sprint 3. Hechas: 143 de 143 (HU-15 se ejecutó con el procedimiento
 manual contra la API local porque el staging de Render no está desplegado). Pendientes: 0.
 El Sprint 7 se agrupa en una fila porque su informe no desglosa puntos por historia.
 
@@ -93,6 +95,8 @@ HU-04 OpenAPI ──► HU-29 contrato verificado
 | HU-29 | `GET /salud`, `GET /reglas`, `POST /auth/login`, `POST /planillas/validar`, `GET /planillas`, `GET /planillas/{id}`, `GET /cargas` | `API_URL` (cliente de ejemplo) |
 | HU-36, HU-37 | Sin endpoints nuevos: descarga y huella se calculan en el portal sobre el intento guardado | — |
 | HU-38 | `GET /planillas/{id}/periodo-anterior` | — |
+| HU-39 | `GET /bitacora` (solo Operador, solo lectura) | `DATABASE_URL` |
+| HU-40 | `POST /auth/login` (usuarios de la tabla `usuarios`, 423 `cuenta_bloqueada`) | `DEMO_PASSWORD` (contraseña inicial de las cuentas sembradas), `DATABASE_URL` |
 
 ## Regla para mantenerla
 

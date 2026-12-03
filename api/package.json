@@ -16,9 +16,11 @@
     "lint": "eslint src test && cd .. && eslint --config api/eslint.config.js shared",
     "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"../shared/**/*.js\" eslint.config.js",
     "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"../shared/**/*.js\" eslint.config.js",
-    "ejemplo:integrar": "node scripts/cliente-integracion.js"
+    "ejemplo:integrar": "node scripts/cliente-integracion.js",
+    "usuarios": "node scripts/usuarios.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "csv-parse": "^7.0.3",

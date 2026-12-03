@@ -27,6 +27,9 @@ Contraseña de todas las cuentas: `demo1234`.
 | ana.contabilidad (alias elaborador) | Empleador | 155123456-2-2020 |
 | operador | Operador de revisión | 155123456-2-2020 |
 | empresa.dos | Empleador | 155987654-1-2021 |
+| bloqueo | Empleador, solo para probar el bloqueo | 155123456-2-2020 |
+
+Las cuentas viven en la tabla `usuarios` de la base de datos, con la contraseña cifrada con BCrypt. La API las crea solas al arrancar si no existen. Tres contraseñas incorrectas seguidas bloquean la cuenta 15 minutos (HU-40).
 
 Para el recorrido principal utiliza el RUC `155123456-2-2020` con cualquiera de sus dos usuarios. Escribe las credenciales a mano en el ingreso; la pantalla no las muestra. Usa el mismo navegador y dirección para recorrer los perfiles: la demostración conserva datos en el almacenamiento local del dispositivo, no los comparte entre computadoras ni aplica seguridad productiva. El intento se guarda al elegir «Revisar planilla»; el archivo original no se conserva.
 
@@ -77,6 +80,20 @@ Desde la raíz, `node api/scripts/piloto-contraste.js` ejecuta el ejemplo de int
 La migración PostgreSQL es aditiva. Conserva las tablas antiguas, pero no importa automáticamente los resúmenes anteriores al historial nuevo ni reconstruye trabajadores que nunca fueron almacenados.
 
 En producción la API exige configurar OIDC con emisor, audiencia, roles y empresas. La validación JWKS corresponde a un emisor compatible con Keycloak. El frontend todavía no implementa SSO. El login local de demostración se bloquea con NODE_ENV=production. Los archivos de publicación requieren configurar y verificar ese acceso antes de utilizarlos.
+
+## Bitácora y usuarios (HU-39 y HU-40)
+
+- **Bitácora.** El Operador la abre desde el menú «Bitácora» o desde «Ver bitácora» en una planilla. Registra inicios de sesión (correctos, fallidos y bloqueados), cargas, envíos al operador, autorizaciones, devoluciones con motivo y descargas del archivo original. Es de solo lectura: la API no tiene rutas para editarla y en PostgreSQL un trigger rechaza UPDATE, DELETE y TRUNCATE. Los reintentos con la misma clave de idempotencia no duplican filas.
+- **Usuarios.** Con PostgreSQL (por ejemplo `docker compose up --build`), se administran desde `api` con `DATABASE_URL` apuntando a la base:
+
+```bash
+export DATABASE_URL=postgres://planillas:planillas@localhost:5432/planillas
+npm run usuarios -- listar
+npm run usuarios -- crear maria.operadora OPERADOR 155123456-2-2020 "María Operadora" Clave-2026
+npm run usuarios -- desbloquear bloqueo
+```
+
+También se puede consultar la tabla directamente: `docker compose exec db psql -U planillas -c "SELECT usuario, rol, intentos_fallidos, bloqueado_hasta FROM usuarios;"`. Sin `DATABASE_URL` la API usa las mismas reglas en memoria.
 
 ## Comprobaciones
 

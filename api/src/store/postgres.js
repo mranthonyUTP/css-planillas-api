@@ -5,6 +5,8 @@ import { aplicarRevisionOperador } from '../../../shared/revision-operador.js';
 import { estadoIntento } from '../../../shared/estado.js';
 import { conflicto, noEncontrado } from '../errores.js';
 import { crearSerie, agregarIntento, resumirSerie, intentoConEstado } from './dominio.js';
+import { config } from '../config.js';
+import { usuariosIniciales, cuentaPublica, MAX_INTENTOS, MINUTOS_BLOQUEO } from '../usuarios.js';
 
 const ACCIONES_REVISION = "('enviar-operador', 'autorizar-operador', 'devolver-operador')";
 // Los listados leen solo el encabezado de la serie, el último intento y la última revisión:
@@ -38,8 +40,21 @@ const DETALLE = `s.snapshot || jsonb_build_object(
     FROM planilla_eventos e WHERE e.serie_id = s.id), '[]'::jsonb)
 ) AS detalle`;
 const cabecera = ({ intentos, eventos, ...serie }) => serie;
+const COLUMNAS_USUARIO =
+  'usuario, nombre, clave_hash, rol, empresa_ruc, empresa_nombre, activo, intentos_fallidos, bloqueado_hasta';
+const aCuenta = (r) => ({
+  usuario: r.usuario,
+  nombre: r.nombre,
+  claveHash: r.clave_hash,
+  rol: r.rol,
+  empresaRuc: r.empresa_ruc,
+  empresaNombre: r.empresa_nombre,
+  activo: r.activo,
+  intentosFallidos: r.intentos_fallidos,
+  bloqueadoHasta: r.bloqueado_hasta ? r.bloqueado_hasta.toISOString() : null,
+});
 
-export async function crearStorePostgres(url) {
+export async function crearStorePostgres(url, { claveInicial = config.demoClave } = {}) {
   const pool = new pg.Pool({ connectionString: url });
   try {
     const esquema = await readFile(new URL('./esquema.sql', import.meta.url), 'utf8');
@@ -48,6 +63,13 @@ export async function crearStorePostgres(url) {
       await cliente.query('BEGIN');
       await cliente.query('SELECT pg_advisory_xact_lock(903215, 1)');
       await cliente.query(esquema);
+      // Cuentas iniciales: solo se insertan si no existen, así no se pisan cambios hechos en la base.
+      for (const u of usuariosIniciales(claveInicial))
+        await cliente.query(
+          `INSERT INTO usuarios (usuario, nombre, clave_hash, rol, empresa_ruc, empresa_nombre)
+           VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (usuario) DO NOTHING`,
+          [u.usuario, u.nombre, u.claveHash, u.rol, u.empresaRuc, u.empresaNombre],
+        );
       await cliente.query('COMMIT');
     } catch (error) {
       await cliente.query('ROLLBACK');
@@ -242,6 +264,80 @@ export async function crearStorePostgres(url) {
         intentoId: evento.intentoId,
         tipo: 'Pre-validación',
         resultado: intento ? estadoIntento(intento) : null,
+      }));
+    },
+    async buscarUsuario(usuario) {
+      const { rows } = await pool.query(`SELECT ${COLUMNAS_USUARIO} FROM usuarios WHERE usuario = $1`, [usuario]);
+      return rows[0] ? aCuenta(rows[0]) : null;
+    },
+    // Un solo UPDATE suma el intento y, si llega al máximo, bloquea: dos intentos simultáneos no se pierden.
+    async registrarFallo(usuario) {
+      const { rows } = await pool.query(
+        `UPDATE usuarios SET
+           intentos_fallidos = CASE WHEN intentos_fallidos + 1 >= $2 THEN 0 ELSE intentos_fallidos + 1 END,
+           bloqueado_hasta = CASE WHEN intentos_fallidos + 1 >= $2
+                                  THEN now() + make_interval(mins => $3) ELSE bloqueado_hasta END
+         WHERE usuario = $1 RETURNING ${COLUMNAS_USUARIO}`,
+        [usuario, MAX_INTENTOS, MINUTOS_BLOQUEO],
+      );
+      return aCuenta(rows[0]);
+    },
+    async registrarIngreso(usuario) {
+      await pool.query('UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE usuario = $1', [
+        usuario,
+      ]);
+    },
+    async crearUsuario(c) {
+      try {
+        await pool.query(
+          `INSERT INTO usuarios (usuario, nombre, clave_hash, rol, empresa_ruc, empresa_nombre)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [c.usuario, c.nombre, c.claveHash, c.rol, c.empresaRuc, c.empresaNombre],
+        );
+      } catch (error) {
+        if (error.code === '23505') throw conflicto('Ese usuario ya existe.', 'usuario_existente');
+        throw error;
+      }
+    },
+    async desbloquearUsuario(usuario) {
+      const { rowCount } = await pool.query(
+        'UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE usuario = $1',
+        [usuario],
+      );
+      return rowCount > 0;
+    },
+    async listarUsuarios() {
+      const { rows } = await pool.query(`SELECT ${COLUMNAS_USUARIO} FROM usuarios ORDER BY usuario`);
+      return rows.map((r) => cuentaPublica(aCuenta(r)));
+    },
+    async registrarBitacora(e) {
+      await pool.query(
+        `INSERT INTO bitacora (id, fecha, empresa_ruc, usuario, rol, accion, serie_id, intento_id, detalle)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [e.id, e.fecha, e.empresaRuc, e.usuario, e.rol, e.accion, e.serieId, e.intentoId, e.detalle],
+      );
+    },
+    async listarBitacora({ rucs, serieId, accion, limite = 200 }) {
+      const { rows } = await pool.query(
+        `SELECT id, fecha, empresa_ruc, usuario, rol, accion, serie_id, intento_id, detalle
+         FROM bitacora
+         WHERE empresa_ruc = ANY($1::text[])
+           AND ($2::uuid IS NULL OR serie_id = $2)
+           AND ($3::text IS NULL OR accion = $3)
+         ORDER BY fecha DESC, numero DESC
+         LIMIT $4`,
+        [rucs, serieId ?? null, accion ?? null, limite],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        fecha: r.fecha.toISOString(),
+        empresaRuc: r.empresa_ruc,
+        usuario: r.usuario,
+        rol: r.rol,
+        accion: r.accion,
+        serieId: r.serie_id,
+        intentoId: r.intento_id,
+        detalle: r.detalle,
       }));
     },
     async cerrar() {

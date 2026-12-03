@@ -417,6 +417,11 @@ export default function Resultado() {
             <Link className="enlace-accion" to={`/historial/${serie.id}`}>
               Ver intentos y cambios
             </Link>
+            {sesion.rol === 'OPERADOR' && (
+              <Link className="enlace-accion" to={`/bitacora?serie=${encodeURIComponent(serie.id)}`}>
+                Ver bitácora
+              </Link>
+            )}
           </div>
         </div>
         {actual && sesion.rol !== 'OPERADOR' && <Pasos actual={2} />}

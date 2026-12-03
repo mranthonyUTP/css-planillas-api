@@ -134,6 +134,12 @@ const apiReal = {
     );
   },
   cargas: ({ token }) => pedir('/cargas', { token }),
+  bitacora: ({ serieId = '', accion = '' } = {}, { token }) => {
+    const filtros = new URLSearchParams();
+    if (serieId) filtros.set('serieId', serieId);
+    if (accion) filtros.set('accion', accion);
+    return pedir(`/bitacora${filtros.size ? `?${filtros}` : ''}`, { token });
+  },
   reglas: ({ token }) => pedir('/reglas', { token }),
 };
 const cliente = modoSimulado ? mockApi : apiReal;

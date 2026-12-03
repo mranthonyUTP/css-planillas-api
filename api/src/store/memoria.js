@@ -2,9 +2,14 @@ import { crearSerie, agregarIntento, resumirSerie, cargaDeEvento, intentoConEsta
 import { conflicto, noEncontrado } from '../errores.js';
 import { aplicarRevisionOperador } from '../../../shared/revision-operador.js';
 import { serieAnteriorMasReciente } from '../../../shared/periodo-anterior.js';
+import { config } from '../config.js';
+import { usuariosIniciales, aplicarFallo, cuentaPublica } from '../usuarios.js';
 
-export function crearStoreMemoria() {
+export function crearStoreMemoria({ claveInicial = config.demoClave } = {}) {
   const series = new Map();
+  // Usuarios y bitácora: mismas operaciones que las tablas usuarios y bitacora de PostgreSQL.
+  const usuarios = new Map(usuariosIniciales(claveInicial).map((u) => [u.usuario, u]));
+  const bitacora = [];
   const claves = new Map();
   const archivos = new Map();
   const claveDe = (empresaRuc, clave) => `${empresaRuc}\u0000${clave}`;
@@ -75,6 +80,44 @@ export function crearStoreMemoria() {
         .sort((a, b) => b.fecha.localeCompare(a.fecha))
         .slice(0, 500)
         .map(({ empresaRuc, ...c }) => c);
+    },
+    async buscarUsuario(usuario) {
+      const cuenta = usuarios.get(usuario);
+      return cuenta ? { ...cuenta } : null;
+    },
+    async registrarFallo(usuario) {
+      const cuenta = aplicarFallo(usuarios.get(usuario));
+      usuarios.set(usuario, cuenta);
+      return { ...cuenta };
+    },
+    async registrarIngreso(usuario) {
+      usuarios.set(usuario, { ...usuarios.get(usuario), intentosFallidos: 0, bloqueadoHasta: null });
+    },
+    async crearUsuario(cuenta) {
+      if (usuarios.has(cuenta.usuario)) throw conflicto('Ese usuario ya existe.', 'usuario_existente');
+      usuarios.set(cuenta.usuario, { activo: true, intentosFallidos: 0, bloqueadoHasta: null, ...cuenta });
+    },
+    async desbloquearUsuario(usuario) {
+      if (!usuarios.has(usuario)) return false;
+      usuarios.set(usuario, { ...usuarios.get(usuario), intentosFallidos: 0, bloqueadoHasta: null });
+      return true;
+    },
+    async listarUsuarios() {
+      return [...usuarios.values()].map(cuentaPublica).sort((a, b) => a.usuario.localeCompare(b.usuario));
+    },
+    async registrarBitacora(entrada) {
+      bitacora.push(Object.freeze({ ...entrada }));
+    },
+    async listarBitacora({ rucs, serieId, accion, limite = 200 }) {
+      // Se recorre de la última a la primera para que, a igual fecha, salga primero la más reciente.
+      return [...bitacora]
+        .reverse()
+        .filter((e) => rucs.includes(e.empresaRuc))
+        .filter((e) => !serieId || e.serieId === serieId)
+        .filter((e) => !accion || e.accion === accion)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+        .slice(0, limite)
+        .map((e) => ({ ...e }));
     },
     async cerrar() {},
   };

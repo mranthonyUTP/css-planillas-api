@@ -75,7 +75,9 @@ paths:
   /auth/login:
     post:
       operationId: ingresar
-      description: Cuentas locales de demostración. Deshabilitado en producción.
+      description: >-
+        Cuentas guardadas en la tabla usuarios (contraseña con BCrypt). Tres intentos fallidos
+        bloquean la cuenta 15 minutos (423). Deshabilitado en producción.
       security: []
       responses:
         '200':
@@ -110,6 +112,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           description: Estado o versión incompatible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '423':
+          description: Cuenta bloqueada por intentos fallidos.
           content:
             application/json:
               schema:
@@ -514,6 +522,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /bitacora:
+    get:
+      operationId: consultarBitacora
+      description: >-
+        HU-39. Bitácora de auditoría de la empresa autenticada, de la más reciente a la más antigua.
+        Solo lectura y solo para el Operador.
+      security:
+      - bearerAuth: []
+      parameters:
+      - { name: serieId, in: query, required: false, schema: { type: string, format: uuid } }
+      - { name: accion, in: query, required: false, schema: { type: string } }
+      - { name: limite, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+      responses:
+        '200':
+          description: Entradas de la bitácora y lista de acciones posibles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  acciones: { type: array, items: { type: string } }
+                  entradas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        fecha: { type: string, format: date-time }
+                        usuario: { type: string }
+                        rol: { type: [string, 'null'] }
+                        accion: { type: string }
+                        serieId: { type: [string, 'null'], format: uuid }
+                        intentoId: { type: [string, 'null'], format: uuid }
+                        detalle: { type: string }
+        '400':
+          description: Filtro inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta autenticación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Solo el Operador consulta la bitácora.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /planillas/{id}/enviar-operador:
     post:
       operationId: enviarAlOperador
@@ -613,6 +673,8 @@ components:
         token:
           type: string
         usuario:
+          type: string
+        nombre:
           type: string
         rol:
           type: string

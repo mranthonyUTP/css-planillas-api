@@ -17,6 +17,43 @@ const CUENTAS = {
   'empresa.dos': ['ELABORADOR', 1],
   operador: ['OPERADOR', 0],
 };
+// HU-39 y HU-40 en la demostración: mismas acciones de bitácora y mismo bloqueo que la API.
+const NOMBRES = {
+  'ana.contabilidad': 'Ana Contabilidad',
+  elaborador: 'Elaborador de planillas',
+  'empresa.dos': 'Elaborador de Bahía Azul',
+  operador: 'Operador de planillas',
+};
+export const ACCIONES_BITACORA = [
+  'Inicio de sesión',
+  'Inicio de sesión fallido',
+  'Cuenta bloqueada',
+  'Intento con cuenta bloqueada',
+  'Carga de planilla',
+  'Envío al operador',
+  'Autorización interna',
+  'Devolución',
+  'Descarga del archivo original',
+];
+const ACCION_REVISION = {
+  'enviar-operador': 'Envío al operador',
+  'autorizar-operador': 'Autorización interna',
+  'devolver-operador': 'Devolución',
+};
+function anotar(estado, { empresaRuc, usuario, rol, accion, serieId = null, intentoId = null, detalle = '' }) {
+  estado.bitacora ??= [];
+  estado.bitacora.push({
+    id: crypto.randomUUID(),
+    fecha: new Date().toISOString(),
+    empresaRuc,
+    usuario,
+    rol,
+    accion,
+    serieId,
+    intentoId,
+    detalle,
+  });
+}
 let memoria = { version: 3, series: {}, sesiones: {} };
 const copiar = (v) => structuredClone(v);
 const error = (estado, mensaje) => Object.assign(new Error(mensaje), { estado });
@@ -127,15 +164,51 @@ export const mockApi = {
   async ingresar({ ruc, usuario, clave }) {
     const nombre = String(usuario ?? '').trim();
     const cuenta = Object.hasOwn(CUENTAS, nombre) ? CUENTAS[nombre] : null;
-    if (!cuenta || clave !== 'demo1234')
+    const estado = estadoActual();
+    if (!cuenta)
       throw error(401, 'La cuenta o la contraseña no son válidas. Revisa el RUC, el usuario y la contraseña.');
-    const empresas = cuenta[1] === null ? EMPRESAS : [EMPRESAS[cuenta[1]]];
+    const propia = EMPRESAS[cuenta[1]];
+    const nota = (accion, detalle) =>
+      anotar(estado, { empresaRuc: propia.ruc, usuario: nombre, rol: cuenta[0], accion, detalle });
+    estado.fallos ??= {};
+    const f = estado.fallos[nombre] ?? { intentos: 0, hasta: 0 };
+    const bloqueada = () =>
+      Object.assign(
+        error(
+          423,
+          'La cuenta está bloqueada por 15 minutos por intentos fallidos. Intenta más tarde o pide que la desbloqueen.',
+        ),
+        {
+          codigo: 'cuenta_bloqueada',
+        },
+      );
+    if (f.hasta > Date.now()) {
+      nota('Intento con cuenta bloqueada');
+      guardar(estado);
+      throw bloqueada();
+    }
+    if (clave !== 'demo1234') {
+      f.intentos += 1;
+      nota('Inicio de sesión fallido', 'Contraseña incorrecta');
+      if (f.intentos >= 3) {
+        f.intentos = 0;
+        f.hasta = Date.now() + 15 * 60000;
+        nota('Cuenta bloqueada', 'Bloqueada 15 minutos por 3 intentos fallidos');
+      }
+      estado.fallos[nombre] = f;
+      guardar(estado);
+      if (f.hasta > Date.now()) throw bloqueada();
+      throw error(401, 'La cuenta o la contraseña no son válidas. Revisa el RUC, el usuario y la contraseña.');
+    }
+    const empresas = [propia];
     const empresa = empresas.find((e) => e.ruc === String(ruc ?? '').trim());
     if (!empresa) throw error(403, 'Esta cuenta no está asignada a esa empresa. Confirma el RUC con tu administrador.');
-    const estado = estadoActual();
+    delete estado.fallos[nombre];
+    nota('Inicio de sesión');
     const sesion = {
       token: `demo.${crypto.randomUUID()}`,
       usuario: nombre,
+      nombre: NOMBRES[nombre],
       rol: cuenta[0],
       roles: [cuenta[0]],
       empresa,
@@ -221,6 +294,16 @@ export const mockApi = {
       estado.claves[`${u.empresa.ruc}|${clave}`] = { serieId: s.id, intentoId: intento.id };
     }
     estado.series[s.id] = s;
+    const errores = resultado.errores.length;
+    anotar(estado, {
+      empresaRuc: u.empresa.ruc,
+      usuario: u.usuario,
+      rol: u.rol,
+      accion: 'Carga de planilla',
+      serieId: s.id,
+      intentoId: intento.id,
+      detalle: `${archivo.name} | período ${periodo} | ${tipo} | ${errores ? `${errores} error(es)` : 'sin errores'}`,
+    });
     guardar(estado);
     try {
       await conservarArchivoDemo(intento.id, archivo);
@@ -251,6 +334,7 @@ export const mockApi = {
           : decision === 'devolver'
             ? 'devolver-operador'
             : '';
+    const id = crypto.randomUUID();
     const serie = aplicarRevisionOperador(original, {
       intentoId,
       accion,
@@ -258,10 +342,20 @@ export const mockApi = {
       usuario: u.usuario,
       rol: u.rol,
       clave: idempotencyKey,
-      id: crypto.randomUUID(),
+      id,
       fecha: new Date().toISOString(),
     });
     estado.series[serie.id] = serie;
+    if (serie.eventos.some((e) => e.id === id))
+      anotar(estado, {
+        empresaRuc: u.empresa.ruc,
+        usuario: u.usuario,
+        rol: u.rol,
+        accion: ACCION_REVISION[accion],
+        serieId: serie.id,
+        intentoId,
+        detalle: accion === 'devolver-operador' ? `Motivo: ${String(motivo).trim()}` : `Período ${serie.periodo}`,
+      });
     guardar(estado);
     return publico(serie);
   },
@@ -271,7 +365,8 @@ export const mockApi = {
   },
   async archivoOriginal(serieId, intentoId, sesion) {
     const estado = estadoActual();
-    const s = buscar(estado, serieId, identidad(estado, sesion));
+    const u = identidad(estado, sesion);
+    const s = buscar(estado, serieId, u);
     if (!s.intentos.some((i) => i.id === intentoId)) throw error(404, 'No encontramos ese intento en esta planilla.');
     let guardado;
     try {
@@ -284,7 +379,30 @@ export const mockApi = {
         404,
         'El archivo original no está disponible para esta planilla. Vuelve a cargarla para conservarlo.',
       );
+    anotar(estado, {
+      empresaRuc: u.empresa.ruc,
+      usuario: u.usuario,
+      rol: u.rol,
+      accion: 'Descarga del archivo original',
+      serieId,
+      intentoId,
+      detalle: guardado.nombre,
+    });
+    guardar(estado);
     return { blob: guardado.contenido, nombre: guardado.nombre };
+  },
+  async bitacora({ serieId = '', accion = '' } = {}, sesion) {
+    const estado = estadoActual();
+    const u = identidad(estado, sesion);
+    if (u.rol !== 'OPERADOR') throw error(403, 'Solo el operador consulta la bitácora.');
+    const entradas = [...(estado.bitacora ?? [])]
+      .reverse()
+      .filter((e) => u.empresas.some((x) => x.ruc === e.empresaRuc))
+      .filter((e) => !serieId || e.serieId === serieId)
+      .filter((e) => !accion || e.accion === accion)
+      .slice(0, 200)
+      .map(({ empresaRuc, ...e }) => e);
+    return copiar({ acciones: ACCIONES_BITACORA, entradas });
   },
   async periodoAnterior(id, sesion) {
     const estado = estadoActual();

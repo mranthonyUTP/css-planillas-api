@@ -1,6 +1,6 @@
 # Sprint 10 — Backlog planificado
 
-> Estado: **HU-32 a HU-38 implementadas y verificadas en el árbol de trabajo.** Pruebas del 29 nov 2026: `api` + `shared` 70 en verde y 1 omitida (PostgreSQL), `web` 21/21, compilación de Vite correcta y recorrido en el navegador en modo simulado (paginación 2 de 4, «Ver más» de 20 a 25 y de 20 a 21, referencia recuperada y quitada, CSV SIPE con 25 columnas y 200 filas, huella SHA-256 idéntica en pantalla y comprobante, y comprobación contra el período anterior con 1 cambio, 1 alta y 1 baja). Pendiente: suite con PostgreSQL (la instancia local rechazó las credenciales de CI), capturas guardadas para el semestral y marcar los criterios.
+> Estado: **HU-32 a HU-40 implementadas y verificadas en el árbol de trabajo.** Pruebas del 29 nov 2026: `api` + `shared` 70 en verde y 1 omitida (PostgreSQL), `web` 21/21, compilación de Vite correcta y recorrido en el navegador en modo simulado (paginación 2 de 4, «Ver más» de 20 a 25 y de 20 a 21, referencia recuperada y quitada, CSV SIPE con 25 columnas y 200 filas, huella SHA-256 idéntica en pantalla y comprobante, y comprobación contra el período anterior con 1 cambio, 1 alta y 1 baja). Pendiente: suite con PostgreSQL (la instancia local rechazó las credenciales de CI), capturas guardadas para el semestral y marcar los criterios.
 > Objetivo: pulir la app en los puntos donde el producto ya promete más de lo que la interfaz entrega: reintentos de carga sin duplicados, listas largas navegables, referencia de contraste reutilizable, entrega depurada compatible con la SIPE y una huella de integridad en el comprobante.
 
 Pregunta del caso: *¿Cómo reducirías errores en planillas mediante calidad, seguridad y DevOps continuo?*
@@ -156,19 +156,47 @@ Criterios de aceptación:
 
 Notas: `shared/periodo-anterior.js`; `GET /planillas/{id}/periodo-anterior` en `api/src/app.js` con `obtenerSerieAnterior` en `memoria.js` y `postgres.js`; espejo en `web/src/api/mock.js` y sección en `Resultado.jsx`. La comprobación usa lo cargado en el portal, no la nómina oficial.
 
+## HU-39 — Bitácora de auditoría de solo lectura (3 pts)
+
+> Estado: implementada y verificada el 3 dic 2026 con `api/test/bitacora-usuarios.test.js`, PostgreSQL 16 y recorrido en el navegador.
+
+Como operador, quiero consultar una bitácora de quién hizo qué y cuándo en mi empresa, para auditar las planillas sin poder alterar el registro. Sigue el modelo de la bitácora (HU-21) del proyecto de Registro de Naves.
+
+Criterios de aceptación:
+
+- [x] Se registran inicio de sesión, inicio fallido, cuenta bloqueada, intento con cuenta bloqueada, carga, envío al operador, autorización, devolución con motivo y descarga del archivo original.
+- [x] `GET /bitacora` responde solo al Operador (403 al Elaborador) y solo con su empresa; filtra por planilla y por acción, del más reciente al más antiguo.
+- [x] No hay rutas para editar ni borrar (404) y en PostgreSQL un trigger rechaza UPDATE, DELETE y TRUNCATE.
+- [x] Los reintentos con la misma clave de idempotencia no duplican filas.
+- [x] Pantalla «Bitácora» en el menú del Operador y enlace «Ver bitácora» en cada planilla; espejo en `mock.js`.
+
+## HU-40 — Usuarios en base de datos con BCrypt y bloqueo (3 pts)
+
+> Estado: implementada y verificada el 3 dic 2026 con las mismas pruebas.
+
+Como responsable de seguridad, quiero que las cuentas vivan en la base de datos con contraseña cifrada y bloqueo por intentos, para no tener credenciales escritas en el código. Sigue el modelo de usuarios del proyecto de Registro de Naves.
+
+Criterios de aceptación:
+
+- [x] Tabla `usuarios` con `clave_hash` BCrypt (costo 10); las cuentas iniciales se crean al arrancar si no existen.
+- [x] Tres contraseñas incorrectas seguidas bloquean la cuenta 15 minutos (423 `cuenta_bloqueada`); un ingreso correcto reinicia el contador.
+- [x] El usuario inexistente responde 401 con el mismo tiempo de respuesta (hash de relleno) y no se anota.
+- [x] `npm run usuarios -- listar | crear | desbloquear` administra las cuentas en PostgreSQL y deja constancia en la bitácora.
+- [x] Fallos simultáneos se cuentan todos (un solo UPDATE en PostgreSQL).
+
 ## Cómo responde a la pregunta de la portada
 
 | Eje | Lo que ya existe | Lo que suma el Sprint 10 |
 |---|---|---|
-| Calidad | Reporte por fila y campo, contrato verificado, 12 defectos documentados y 10 cerrados | Reintentos sin duplicados (cierra DEF-S7-01) y huella SHA-256 que firma el intento validado |
+| Calidad | Reporte por fila y campo, contrato verificado, 12 defectos documentados y 10 cerrados | Reintentos sin duplicados (cierra DEF-S7-01), huella SHA-256 que firma el intento validado y bitácora de auditoría inalterable |
 | Experiencia | Filtros, búsqueda, exportaciones CSV y comprobante imprimible | Paginación de trabajadores, listas progresivas, referencia reutilizable, entrega depurada compatible con la SIPE y comprobación con el período anterior |
 | Escala | Límite de 10 000 registros por archivo | La interfaz deja de penalizar los archivos grandes y la salida vuelve al sistema oficial sin retipeo |
 
 ## Facturación del Sprint 10
 
-HU-32 (2) + HU-33 (2) + HU-34 (1) + HU-35 (1) + HU-36 (3) + HU-37 (3) + HU-38 (3) = **15 puntos**.
+HU-32 (2) + HU-33 (2) + HU-34 (1) + HU-35 (1) + HU-36 (3) + HU-37 (3) + HU-38 (3) + HU-39 (3) + HU-40 (3) = **21 puntos**.
 
-Con la fórmula vigente (planilla B/.1.476,00 + infraestructura B/.900,00 + 15 puntos × B/.15,00 + 10 % de contingencia + 30 % de ganancia) el valor es **B/.3.719,43**. Cada punto mueve B/.21,45.
+Con la fórmula vigente (planilla B/.1.476,00 + infraestructura B/.900,00 + 21 puntos × B/.15,00 + 10 % de contingencia + 30 % de ganancia) el valor es **B/.3.848,13** (antes de HU-39 y HU-40 era B/.3.719,43). Cada punto mueve B/.21,45.
 
 Las candidatas restantes de la lista del Sprint 9 (tablero de errores evitados, alertas de vencimiento y centro de ayuda) no entran en este sprint; quedan como backlog posterior. La descarga depurada, la huella SHA-256 y la comprobación con el período anterior pasaron de candidatas a HU-36, HU-37 y HU-38.
 
@@ -176,7 +204,7 @@ Las candidatas restantes de la lista del Sprint 9 (tablero de errores evitados, 
 
 1. La base queda en 79 puntos (16 del Sprint 0, 31 del Sprint 1, 16 del Sprint 2 y 16 del Sprint 3); los 3 puntos de HU-15 se cuentan en el Sprint 3, igual que en `docs/trazabilidad.md`.
 2. El Review Final presenta los sprints como S1 a S10 sin cambiar los identificadores de las HU; las facturas se citan con su número emitido.
-3. Con el Sprint 10 en 15 puntos, el proyecto cierra en 122 ejecutados + 15 = **137 puntos planificados** (79 + 21 + 14 + 8 + 15).
+3. Con el Sprint 10 en 21 puntos, el proyecto cierra en 122 ejecutados + 21 = **143 puntos planificados** (79 + 21 + 14 + 8 + 21).
 
 ## Hecho cuando
 

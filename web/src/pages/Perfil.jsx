@@ -15,7 +15,7 @@ export default function Perfil() {
         <section className="tarjeta pila">
           <div className="resumen-comprobacion-titulo">
             <Persona size={28} />
-            <h2 className="titulo-tarjeta">{sesion.usuario}</h2>
+            <h2 className="titulo-tarjeta">{sesion.nombre ?? sesion.usuario}</h2>
             <span className="etiqueta etiqueta-info">{nombreRol(sesion.rol)}</span>
           </div>
           <dl className="perfil-datos">
@@ -23,6 +23,12 @@ export default function Perfil() {
               <dt>Usuario</dt>
               <dd>{sesion.usuario}</dd>
             </div>
+            {sesion.nombre && (
+              <div>
+                <dt>Nombre</dt>
+                <dd>{sesion.nombre}</dd>
+              </div>
+            )}
             <div>
               <dt>Perfil de acceso</dt>
               <dd>{nombreRol(sesion.rol)}</dd>

@@ -1,21 +1,20 @@
-import { timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify, createRemoteJWKSet } from 'jose';
 import { config } from './config.js';
 import { noAutorizado, solicitudInvalida, ErrorApi } from './errores.js';
+import {
+  EMPRESAS_DEMO,
+  MAX_INTENTOS,
+  MINUTOS_BLOQUEO,
+  compararClave,
+  estaBloqueada,
+  hashDeRelleno,
+} from './usuarios.js';
+import { ACCIONES, nuevaEntrada } from './bitacora.js';
 
 export const ROLES = ['ELABORADOR', 'OPERADOR'];
 const ISSUER_LOCAL = 'css-planillas-api';
 let jwks;
-export const EMPRESAS_DEMO = [
-  { ruc: '155123456-2-2020', nombre: 'Distribuidora Istmeña, S.A.' },
-  { ruc: '155987654-1-2021', nombre: 'Comercial Bahía Azul, S.A.' },
-];
-const CUENTAS_DEMO = [
-  { usuario: 'operador', rol: 'OPERADOR', ruc: EMPRESAS_DEMO[0].ruc },
-  { usuario: 'ana.contabilidad', rol: 'ELABORADOR', ruc: EMPRESAS_DEMO[0].ruc },
-  { usuario: 'elaborador', rol: 'ELABORADOR', ruc: EMPRESAS_DEMO[0].ruc },
-  { usuario: 'empresa.dos', rol: 'ELABORADOR', ruc: EMPRESAS_DEMO[1].ruc },
-];
+export { EMPRESAS_DEMO };
 
 // Los roles y las empresas proceden de cuentas del servidor o de claims firmados.
 export function identidadDesdeClaims(payload) {
@@ -84,20 +83,52 @@ export const requiereRol =
   };
 export const rucsPermitidos = (identidad) => [identidad.ruc];
 
-export async function login(req, res) {
+// Inicio de sesión con las cuentas guardadas en la tabla usuarios.
+// Orden de las respuestas: 423 cuenta bloqueada, 401 credenciales, 403 empresa ajena.
+export async function login(req, res, store) {
   if (config.authModo !== 'local' || config.entorno === 'production')
     throw new ErrorApi(404, 'El inicio de sesión se hace con el proveedor de identidad.', 'no_disponible');
   const { ruc, usuario, clave } = req.body ?? {};
   if ([ruc, usuario, clave].some((v) => typeof v !== 'string' || !v.trim() || v.length > 100))
     throw solicitudInvalida('Completa el RUC, el usuario y la contraseña.');
-  const cuenta = CUENTAS_DEMO.find((c) => c.usuario === usuario.trim());
-  const a = Buffer.from(clave),
-    b = Buffer.from(config.demoClave);
-  if (!cuenta || a.length !== b.length || !timingSafeEqual(a, b))
-    throw noAutorizado('Credenciales de demostración incorrectas.');
-  const empresas = cuenta.ruc ? EMPRESAS_DEMO.filter((e) => e.ruc === cuenta.ruc) : EMPRESAS_DEMO;
-  const empresa = empresas.find((e) => e.ruc === ruc.trim());
-  if (!empresa) throw new ErrorApi(403, 'La cuenta no está asignada a esa empresa.', 'empresa_no_asignada');
+  const cuenta = await store.buscarUsuario(usuario.trim());
+  const anotar = (accion, detalle = '') =>
+    store.registrarBitacora(
+      nuevaEntrada({ empresaRuc: cuenta.empresaRuc, usuario: cuenta.usuario, rol: cuenta.rol, accion, detalle }),
+    );
+  const bloqueada = () =>
+    new ErrorApi(
+      423,
+      `La cuenta está bloqueada por ${MINUTOS_BLOQUEO} minutos por intentos fallidos. Intenta más tarde o pide que la desbloqueen.`,
+      'cuenta_bloqueada',
+    );
+
+  if (cuenta && estaBloqueada(cuenta)) {
+    await anotar(ACCIONES.INGRESO_BLOQUEADO);
+    throw bloqueada();
+  }
+  // Si el usuario no existe se compara contra un hash de relleno para tardar lo mismo.
+  const claveCorrecta = await compararClave(clave, cuenta?.claveHash ?? hashDeRelleno());
+  if (!cuenta || !cuenta.activo || !claveCorrecta) {
+    if (!cuenta) throw noAutorizado('Usuario o contraseña incorrectos.');
+    const actualizada = await store.registrarFallo(cuenta.usuario);
+    await anotar(ACCIONES.INGRESO_FALLIDO, cuenta.activo ? 'Contraseña incorrecta' : 'Cuenta desactivada');
+    if (estaBloqueada(actualizada)) {
+      await anotar(
+        ACCIONES.CUENTA_BLOQUEADA,
+        `Bloqueada ${MINUTOS_BLOQUEO} minutos por ${MAX_INTENTOS} intentos fallidos`,
+      );
+      throw bloqueada();
+    }
+    throw noAutorizado('Usuario o contraseña incorrectos.');
+  }
+  if (cuenta.empresaRuc !== ruc.trim())
+    throw new ErrorApi(403, 'La cuenta no está asignada a esa empresa.', 'empresa_no_asignada');
+
+  await store.registrarIngreso(cuenta.usuario);
+  await anotar(ACCIONES.INGRESO);
+  const empresa = { ruc: cuenta.empresaRuc, nombre: cuenta.empresaNombre };
+  const empresas = [empresa];
   const roles = [cuenta.rol];
   const token = await emitirToken({
     ruc: empresa.ruc,
@@ -106,5 +137,5 @@ export async function login(req, res) {
     roles,
     empresas,
   });
-  res.json({ token, usuario: cuenta.usuario, rol: cuenta.rol, roles, empresa, empresas });
+  res.json({ token, usuario: cuenta.usuario, nombre: cuenta.nombre, rol: cuenta.rol, roles, empresa, empresas });
 }
