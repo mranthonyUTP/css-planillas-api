@@ -20,6 +20,7 @@ const RUTAS = [
   '/planillas/{id}/periodo-anterior',
   '/planillas/{id}/intentos/{intentoId}/archivo',
   '/cargas',
+  '/bitacora',
   '/planillas/{id}/enviar-operador',
   '/planillas/{id}/decision-operador',
 ];

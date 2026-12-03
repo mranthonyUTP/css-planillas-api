@@ -69,9 +69,9 @@ Complementarias: GitHub Actions (CI/CD), Express, Ajv (JSON Schema), exceljs, cs
 Keycloak (OAuth2), Pino (logs), `node --test` (pruebas unitarias, en lugar de Jest), Docker, Render o Railway
 (staging). **No usar Jest ni Supertest**: Katalon cubre las pruebas de API y `node --test` las unitarias.
 
-## Historias de usuario (137 pts, Sprints 0 a 10)
+## Historias de usuario (143 pts, Sprints 0 a 10)
 
-El proyecto cubrió los Sprints 0 a 10 con 137 puntos. El histórico por historia (HU → sprint → código →
+El proyecto cubrió los Sprints 0 a 10 con 143 puntos. El histórico por historia (HU → sprint → código →
 pruebas) está en `docs/trazabilidad.md`; el detalle del último sprint, en `docs/sprint10-backlog.md`.
 
 Estado al cierre: Sprints 0 a 10 implementados. HU-15 (ZAP) se planificó en el Sprint 3 y se ejecutó en el

@@ -17,6 +17,7 @@ import { compararIntentos } from '../../shared/planillas.js';
 import { compararConPeriodoAnterior } from '../../shared/periodo-anterior.js';
 import { contrastarPlanilla } from '../../shared/contraste.js';
 import { revisionesPublicas } from '../../shared/revision-operador.js';
+import { ACCIONES, ACCION_DE_REVISION, LISTA_ACCIONES, nuevaEntrada, entradaPublica } from './bitacora.js';
 
 const PERIODO = /^\d{4}-(0[1-9]|1[0-2])$/;
 const TIPOS = new Set(['Regular', 'Complementaria', 'Corrección']);
@@ -117,7 +118,18 @@ export function crearApp({
     if (!tokenValido(req.get('authorization') ?? '', tokenMetricas)) throw noAutorizado('Token de métricas inválido.');
     res.type('text/plain; version=0.0.4').send(metricas.exponer({ almacenamiento: store.tipo }));
   });
-  app.post('/auth/login', limitarLogin, login);
+  app.post('/auth/login', limitarLogin, (req, res) => login(req, res, store));
+  // HU-39: cada acción importante deja una fila en la bitácora con el usuario que la hizo.
+  const anotar = (req, accion, datos = {}) =>
+    store.registrarBitacora(
+      nuevaEntrada({
+        empresaRuc: req.usuario.ruc,
+        usuario: req.usuario.usuario,
+        rol: req.usuario.rol,
+        accion,
+        ...datos,
+      }),
+    );
   app.get('/reglas', requiereAuth, limitarTasa, (_req, res) =>
     res.json(Object.entries(NOMBRES_CAMPO).map(([id, campo]) => ({ id, campo, activa: activas.has(id) }))),
   );
@@ -197,13 +209,22 @@ export function crearApp({
         clave: clave ?? undefined,
         huella,
       });
-      await store.guardarArchivo({
-        intentoId: guardado.id,
-        empresaRuc: req.usuario.ruc,
-        nombre: archivo,
-        tipo: principal.mimetype || 'application/octet-stream',
-        contenido: principal.buffer,
-      });
+      // Si otro reintento con la misma clave ganó la carrera, el intento devuelto es el previo: no se repite.
+      if (guardado.id === intento.id) {
+        await store.guardarArchivo({
+          intentoId: guardado.id,
+          empresaRuc: req.usuario.ruc,
+          nombre: archivo,
+          tipo: principal.mimetype || 'application/octet-stream',
+          contenido: principal.buffer,
+        });
+        const errores = intento.errores.length;
+        await anotar(req, ACCIONES.CARGA, {
+          serieId: guardado.serieId,
+          intentoId: guardado.id,
+          detalle: `${archivo} | período ${periodo} | ${tipo} | ${errores ? `${errores} error(es)` : 'sin errores'}`,
+        });
+      }
       res.json(guardado);
     },
   );
@@ -264,6 +285,11 @@ export function crearApp({
       'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`,
       'Cache-Control': 'private, no-store',
     });
+    await anotar(req, ACCIONES.DESCARGA, {
+      serieId: serie.id,
+      intentoId: req.params.intentoId,
+      detalle: archivo.nombre,
+    });
     res.send(archivo.contenido);
   });
   const revisar = (enviar) => async (req, res) => {
@@ -273,18 +299,27 @@ export function crearApp({
     if (!enviar && !['autorizar', 'devolver'].includes(decision))
       throw solicitudInvalida('Selecciona autorizar o devolver.');
     try {
+      const id = randomUUID();
+      const accion = enviar ? 'enviar-operador' : `${decision}-operador`;
       const serie = await store.revisarOperador({
         idSerie: req.params.id,
         rucs: rucsPermitidos(req.usuario),
         intentoId,
-        accion: enviar ? 'enviar-operador' : `${decision}-operador`,
+        accion,
         motivo,
         usuario: req.usuario.usuario,
         rol: enviar ? 'ELABORADOR' : 'OPERADOR',
         clave: req.get('idempotency-key'),
-        id: randomUUID(),
+        id,
         fecha: new Date().toISOString(),
       });
+      // Un reintento con la misma clave devuelve el evento ya guardado: solo se anota si el evento es nuevo.
+      if (serie.eventos.some((e) => e.id === id))
+        await anotar(req, ACCION_DE_REVISION[accion], {
+          serieId: serie.id,
+          intentoId,
+          detalle: accion === 'devolver-operador' ? `Motivo: ${String(motivo).trim()}` : `Período ${serie.periodo}`,
+        });
       res.json(detallePublico(serie));
     } catch (err) {
       if (err.estado) throw new ErrorApi(err.estado, err.message, err.codigo);
@@ -296,6 +331,23 @@ export function crearApp({
   app.get('/cargas', requiereAuth, limitarTasa, async (req, res) =>
     res.json(await store.listarCargas(rucsPermitidos(req.usuario))),
   );
+  // HU-39: bitácora de solo lectura. Solo el Operador la consulta y solo ve su empresa.
+  // No hay rutas para editarla ni borrarla.
+  app.get('/bitacora', requiereAuth, limitarTasa, requiereRol('OPERADOR'), async (req, res) => {
+    const { serieId, accion, limite } = req.query;
+    if (serieId) exigirUuid(serieId, 'La planilla del filtro no es válida.');
+    if (accion && !LISTA_ACCIONES.includes(accion)) throw solicitudInvalida('La acción del filtro no existe.');
+    const cantidad = limite === undefined ? 200 : Number(limite);
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 500)
+      throw solicitudInvalida('El límite debe ser un número entre 1 y 500.');
+    const entradas = await store.listarBitacora({
+      rucs: rucsPermitidos(req.usuario),
+      serieId: serieId || undefined,
+      accion: accion || undefined,
+      limite: cantidad,
+    });
+    res.json({ acciones: LISTA_ACCIONES, entradas: entradas.map(entradaPublica) });
+  });
   app.use((_req, _res, next) => next(noEncontrado('Ruta no encontrada.')));
   app.use((err, req, res, _next) => {
     if (err instanceof multer.MulterError) {

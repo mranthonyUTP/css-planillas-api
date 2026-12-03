@@ -8,6 +8,7 @@ import DetalleSerie from './pages/DetalleSerie.jsx';
 import Resumen from './pages/Resumen.jsx';
 import Perfil from './pages/Perfil.jsx';
 import Bandeja from './pages/Bandeja.jsx';
+import Bitacora from './pages/Bitacora.jsx';
 
 function Protegida({ children, soloCarga = false }) {
   const { sesion } = useSesion();
@@ -26,6 +27,14 @@ export default function App() {
         element={
           <Protegida soloCarga>
             <Cargar />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/bitacora"
+        element={
+          <Protegida>
+            <Bitacora />
           </Protegida>
         }
       />

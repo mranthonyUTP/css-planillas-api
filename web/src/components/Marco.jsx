@@ -61,6 +61,11 @@ export default function Marco({ children, conNavegacion = true, ancho = 'normal'
               <NavLink to="/historial" className={({ isActive }) => `nav-item ${isActive ? 'activo' : ''}`}>
                 {nombreHistorial}
               </NavLink>
+              {sesion.rol === 'OPERADOR' && (
+                <NavLink to="/bitacora" className={({ isActive }) => `nav-item ${isActive ? 'activo' : ''}`}>
+                  Bitácora
+                </NavLink>
+              )}
               <NavLink to="/perfil" className={({ isActive }) => `nav-item ${isActive ? 'activo' : ''}`}>
                 Mi perfil
               </NavLink>

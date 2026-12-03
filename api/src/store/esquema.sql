@@ -109,3 +109,48 @@ CREATE TABLE IF NOT EXISTS planilla_archivos (
   contenido   bytea NOT NULL,
   creado_en   timestamptz NOT NULL DEFAULT now()
 );
+
+-- HU-40: cuentas de usuario en la base de datos, como en el proyecto de Registro de Naves.
+-- La contraseña se guarda con BCrypt. Tres intentos fallidos bloquean la cuenta 15 minutos.
+CREATE TABLE IF NOT EXISTS usuarios (
+  usuario           text PRIMARY KEY,
+  nombre            text        NOT NULL,
+  clave_hash        text        NOT NULL,
+  rol               text        NOT NULL CHECK (rol IN ('ELABORADOR', 'OPERADOR')),
+  empresa_ruc       text        NOT NULL,
+  empresa_nombre    text        NOT NULL,
+  activo            boolean     NOT NULL DEFAULT true,
+  intentos_fallidos integer     NOT NULL DEFAULT 0,
+  bloqueado_hasta   timestamptz,
+  creado_en         timestamptz NOT NULL DEFAULT now()
+);
+
+-- HU-39: bitácora de auditoría. Solo se agregan filas; el trigger impide editarlas o borrarlas.
+CREATE TABLE IF NOT EXISTS bitacora (
+  numero      bigserial UNIQUE,
+  id          uuid PRIMARY KEY,
+  fecha       timestamptz NOT NULL DEFAULT now(),
+  empresa_ruc text        NOT NULL,
+  usuario     text        NOT NULL,
+  rol         text,
+  accion      text        NOT NULL,
+  serie_id    uuid,
+  intento_id  uuid,
+  detalle     text        NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS bitacora_empresa_fecha ON bitacora (empresa_ruc, fecha DESC, numero DESC);
+
+CREATE OR REPLACE FUNCTION bitacora_solo_agregar() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'La bitácora es de solo lectura: no se puede modificar ni borrar.';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS bitacora_sin_cambios ON bitacora;
+CREATE TRIGGER bitacora_sin_cambios BEFORE UPDATE OR DELETE ON bitacora
+  FOR EACH ROW EXECUTE FUNCTION bitacora_solo_agregar();
+
+DROP TRIGGER IF EXISTS bitacora_sin_vaciar ON bitacora;
+CREATE TRIGGER bitacora_sin_vaciar BEFORE TRUNCATE ON bitacora
+  FOR EACH STATEMENT EXECUTE FUNCTION bitacora_solo_agregar();
